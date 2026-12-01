@@ -107,9 +107,9 @@ Item {
                     return Theme.withAlpha(root.accentTint, 0.65);
 
                 if (root.isHovered)
-                    return Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.28 : 0.32);
+                    return Theme.withAlpha(root.accentTint, Appearance.hyprglassEnabled ? 0.34 : 0.38);
 
-                return Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.12 : 0.16);
+                return Qt.tint(Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.14 : 0.18), Theme.withAlpha(root.accentTint, 0.18));
             }
 
             Gradient {
@@ -129,9 +129,11 @@ Item {
                     color: {
                         var c = liquidGradient.useHyprglass ? Qt.rgba(0.08, 0.09, 0.12, liquidGradient.baseAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.06, 0.07, 0.1, liquidGradient.baseAlpha);
                         if (root.active)
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.12));
+                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.14));
                         else if (root.isHovered)
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.05));
+                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.08));
+                        else
+                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.045));
                         var sheen = (root.mode === "liquid" || root.mode === "clear") ? (0.05 * root.specularIntensity) : 0.03;
                         if (root.isHovered)
                             sheen += 0.03;
@@ -145,8 +147,7 @@ Item {
                     position: 0.18
                     color: {
                         var c = liquidGradient.useHyprglass ? Qt.rgba(0.07, 0.08, 0.11, liquidGradient.midAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.05, 0.06, 0.08, liquidGradient.midAlpha);
-                        if (root.active)
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.1));
+                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.11 : 0.035));
 
                         return c;
                     }
@@ -157,8 +158,7 @@ Item {
                     position: 0.55
                     color: {
                         var c = liquidGradient.useHyprglass ? Qt.rgba(0.06, 0.07, 0.1, liquidGradient.bodyAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.04, 0.05, 0.07, liquidGradient.bodyAlpha);
-                        if (root.active)
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.08));
+                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.08 : 0.025));
 
                         return c;
                     }
@@ -169,8 +169,7 @@ Item {
                     position: 1
                     color: {
                         var c = liquidGradient.useHyprglass ? Qt.rgba(0.05, 0.06, 0.09, liquidGradient.deepAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.03, 0.04, 0.06, liquidGradient.deepAlpha);
-                        if (root.active)
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.06));
+                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.06 : 0.02));
 
                         return c;
                     }
@@ -325,7 +324,7 @@ Item {
 
             Behavior on border.color {
                 ColorAnimation {
-                    duration: 150
+                    duration: 240
                 }
 
             }

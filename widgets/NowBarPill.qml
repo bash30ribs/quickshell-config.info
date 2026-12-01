@@ -30,6 +30,20 @@ Item {
         return t || a || "Music";
     }
     readonly property bool isVertical: Appearance.barIsVertical
+    property color mediaAccent: (root.effectiveController && root.effectiveController.hasAlbumColors) ? root.effectiveController.albumAccent : Theme.accent
+    property color mediaSecondary: (root.effectiveController && root.effectiveController.hasAlbumColors) ? root.effectiveController.albumSecondary : Theme.foreground
+
+    Behavior on mediaAccent {
+        ColorAnimation {
+            duration: 360
+        }
+    }
+
+    Behavior on mediaSecondary {
+        ColorAnimation {
+            duration: 360
+        }
+    }
 
     onIsPlayingChanged: {
         if (root.isPlaying) {
@@ -92,8 +106,8 @@ Item {
         radius: Math.min(width, height) / 2
         clip: true
         antialiasing: true
-        color: mediaPopup.open ? Theme.withAlpha(Theme.accent, 0.25) : (pillMouse.containsMouse ? Theme.withAlpha(Theme.glassCrest, 0.18) : (root.isPlaying ? Qt.rgba(0.08, 0.11, 0.15, 0.7) : Qt.rgba(0.05, 0.07, 0.09, 0.5)))
-        border.color: mediaPopup.open ? Theme.withAlpha(Theme.accent, 0.6) : (pillMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.45) : (root.isPlaying ? Theme.withAlpha(Theme.accent, 0.3) : Theme.withAlpha(Theme.glassBorderColor, 0.2)))
+        color: mediaPopup.open ? Theme.withAlpha(root.mediaAccent, 0.25) : (pillMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.16) : (root.isPlaying ? Theme.withAlpha(root.mediaAccent, 0.08) : Qt.rgba(0.05, 0.07, 0.09, 0.5)))
+        border.color: mediaPopup.open ? Theme.withAlpha(root.mediaAccent, 0.65) : (pillMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.50) : (root.isPlaying ? Theme.withAlpha(root.mediaAccent, 0.36) : Theme.withAlpha(Theme.glassBorderColor, 0.2)))
         border.width: 1
         scale: pillMouse.pressed ? 0.965 : (pillMouse.containsMouse ? 1.025 : 1)
         transformOrigin: Item.Center
@@ -124,7 +138,7 @@ Item {
                         text: "󰝚"
                         font.family: Icons.effectiveFont("󰝚")
                         font.pixelSize: Fonts.scale(11)
-                        color: Theme.accent
+                        color: root.mediaAccent
                         visible: !miniArt.visible
                     }
 
@@ -188,6 +202,8 @@ Item {
                 mode: root.isVertical ? "vertical" : "pill"
                 playing: root.isPlaying
                 audioSync: root.audioSync
+                accentColor: root.mediaAccent
+                secondaryColor: root.mediaSecondary
                 activeVisible: root.visible && root.pillActive && Appearance.barVisible
                 pausedTransition: Appearance.barTransitioning
                 width: root.isVertical ? 24 : 48

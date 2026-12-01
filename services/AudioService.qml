@@ -327,11 +327,12 @@ QtObject {
 
     function toggleMute() {
         root.inhibitOsd(2000);
+        var nextMuted = (sink && sink.audio) ? !sink.audio.muted : !root.muted;
         if (sink && sink.audio)
-            sink.audio.muted = !sink.audio.muted;
+            sink.audio.muted = nextMuted;
 
         Quickshell.execDetached(["wpctl", "--no-osd", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
-        root.volumeAdjusted(root.volume, root.muted);
+        root.volumeAdjusted(root.volume, nextMuted);
     }
 
     function setInputVolume(percent) {

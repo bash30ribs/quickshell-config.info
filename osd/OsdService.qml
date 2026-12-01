@@ -174,9 +174,9 @@ Item {
             var setCmd = []
             if (netDelta > 0) {
                 var limitStr = (root.maxVolume / 100.0).toFixed(2)
-                setCmd = ["wpctl", "set-volume", "-l", limitStr, "@DEFAULT_AUDIO_SINK@", netPercent + "%+"]
+                setCmd = ["wpctl", "--no-osd", "set-volume", "-l", limitStr, "@DEFAULT_AUDIO_SINK@", netPercent + "%+"]
             } else {
-                setCmd = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", netPercent + "%-"]
+                setCmd = ["wpctl", "--no-osd", "set-volume", "@DEFAULT_AUDIO_SINK@", netPercent + "%-"]
             }
 
             executeTask({
@@ -217,13 +217,13 @@ Item {
         if (singleTask.domain === "volume" && singleTask.action === "mute-toggle") {
             executeTask({
                 domain: "volume",
-                setCommand: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
+                setCommand: ["wpctl", "--no-osd", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
                 getCommand: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
             })
         } else if (singleTask.domain === "mic" && singleTask.action === "mute-toggle") {
             executeTask({
                 domain: "mic",
-                setCommand: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"],
+                setCommand: ["wpctl", "--no-osd", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"],
                 getCommand: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]
             })
         }

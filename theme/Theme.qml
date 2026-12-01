@@ -56,6 +56,7 @@ QtObject {
     property var _wp: ({
     })
     property string wallpaperAccent: (_wp && _wp.accent) ? _wp.accent : ""
+    property string wallpaperSecondary: (_wp && _wp.secondary) ? _wp.secondary : ""
     property string wallpaperSelection: (_wp && _wp.selection) ? _wp.selection : ""
     property string wallpaperDominant: (_wp && _wp.dominant) ? _wp.dominant : ""
     property string wallpaperGlassTint: (_wp && _wp.glass_tint) ? _wp.glass_tint : ""
@@ -67,6 +68,7 @@ QtObject {
     readonly property color barDarkBackground: root.darker_background
     readonly property color barLighterBackground: root.dark_background
     readonly property color barAccent: root.accent
+    readonly property color barSecondaryAccent: (root.hasWallpaperColors && root.wallpaperSecondary) ? root.wallpaperSecondary : root.foreground
     readonly property color barDominant: (root.hasWallpaperColors && root.wallpaperDominant) ? root.wallpaperDominant : root.foreground
     readonly property color glassTint: (root.hasWallpaperColors && root.wallpaperGlassTint) ? root.wallpaperGlassTint : root.accent
     readonly property color glassSurface: (root.hasWallpaperColors && _wp.glass_surface) ? _wp.glass_surface : root.lighter_background
@@ -125,6 +127,8 @@ QtObject {
     readonly property string wallpaperPaletteScript: (Quickshell.env("QS_CONFIG_PATH") || (Quickshell.env("HOME") + "/.config/quickshell")) + "/src/qdeck-wallpaper-palette.py"
     property Process wallpaperPaletteProc
     property string _lastWallpaperTarget: ""
+    property bool _hasPendingWallpaper: false
+    property string _pendingWallpaperTarget: ""
     property bool _blurStateInitialized: false
 
     function withAlpha(colorVal, alphaVal) {
@@ -211,6 +215,7 @@ QtObject {
             return ;
 
         root.wallpaperAccent = parsed.accent;
+        root.wallpaperSecondary = parsed.secondary || "";
         root.wallpaperSelection = parsed.selection || "";
         root.wallpaperDominant = parsed.dominant || "";
         root.wallpaperGlassTint = parsed.glass_tint || "";
@@ -221,25 +226,19 @@ QtObject {
 
     function updateWallpaper(targetPath) {
         var p = String(targetPath || "").trim();
-        if (p.length > 0) {
-            root._lastWallpaperTarget = p;
-            wallpaperPaletteProc.command = ["python3", root.wallpaperPaletteScript, p];
-        } else {
-            wallpaperPaletteProc.command = ["python3", root.wallpaperPaletteScript];
+        root._lastWallpaperTarget = p;
+        var cmd = (p.length > 0) ? ["python3", root.wallpaperPaletteScript, p] : ["python3", root.wallpaperPaletteScript];
+        if (wallpaperPaletteProc.running) {
+            root._hasPendingWallpaper = true;
+            root._pendingWallpaperTarget = p;
+            return ;
         }
-        if (!wallpaperPaletteProc.running)
-            wallpaperPaletteProc.running = true;
-
+        root._hasPendingWallpaper = false;
+        wallpaperPaletteProc.exec(cmd);
     }
 
     function reloadWallpaperPalette() {
-        if (root._lastWallpaperTarget && root._lastWallpaperTarget.length > 0)
-            wallpaperPaletteProc.command = ["python3", root.wallpaperPaletteScript, root._lastWallpaperTarget];
-        else
-            wallpaperPaletteProc.command = ["python3", root.wallpaperPaletteScript];
-        if (!wallpaperPaletteProc.running)
-            wallpaperPaletteProc.running = true;
-
+        root.updateWallpaper(root._lastWallpaperTarget || "");
     }
 
     function reloadTheme() {
@@ -301,17 +300,19 @@ QtObject {
             if (target.length > 0)
                 root._lastWallpaperTarget = target;
 
-            if (wallpaperPaletteFile && wallpaperPaletteFile.text()) {
+            if (wallpaperPaletteFile)
+                wallpaperPaletteFile.reload();
+
+            if (target.length > 0 && wallpaperPaletteFile && wallpaperPaletteFile.text()) {
                 try {
                     var parsed = JSON.parse(wallpaperPaletteFile.text());
-                    if (parsed && parsed.accent) {
+                    if (parsed && parsed.accent && parsed.wallpaper && (parsed.wallpaper === target || target.endsWith("/" + parsed.wallpaper.split("/").pop()))) {
                         root.applyPalette(parsed);
-                        return "ok";
                     }
                 } catch (e) {
                 }
             }
-            root.updateWallpaper(path);
+            root.updateWallpaper(target);
             return "ok";
         }
 
@@ -362,6 +363,7 @@ QtObject {
         path: root.blurStatePath
         watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             var raw = String(text() || "").trim().toLowerCase();
             if (raw === "off" || raw === "false" || raw === "0") {
@@ -380,6 +382,7 @@ QtObject {
         path: root.hyprglassConfigPath
         watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             var raw = String(text() || "").trim().toLowerCase();
             if (raw === "off" || raw === "false" || raw === "no" || raw === "0") {
@@ -398,6 +401,7 @@ QtObject {
         path: root.colorsConfigPath
         watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             if (text())
                 root.parseThemeFile(text());
@@ -409,6 +413,7 @@ QtObject {
         path: root.localColorsPath
         watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             if (!colorsFile.text() && text())
                 root.parseThemeFile(text());
@@ -436,6 +441,7 @@ QtObject {
         path: root.wallpaperPaletteStatePath
         watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             var raw = String(text() || "").trim();
             if (raw.length > 0) {
@@ -454,6 +460,14 @@ QtObject {
         id: wallpaperPaletteProc
 
         command: (root._lastWallpaperTarget && root._lastWallpaperTarget.length > 0) ? ["python3", root.wallpaperPaletteScript, root._lastWallpaperTarget] : ["python3", root.wallpaperPaletteScript]
+        onExited: function(exitCode, exitStatus) {
+            if (root._hasPendingWallpaper) {
+                var nextTarget = root._pendingWallpaperTarget;
+                root._hasPendingWallpaper = false;
+                root._pendingWallpaperTarget = "";
+                root.updateWallpaper(nextTarget);
+            }
+        }
 
         stdout: StdioCollector {
             waitForEnd: true

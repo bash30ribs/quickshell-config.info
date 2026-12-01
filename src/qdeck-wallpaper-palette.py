@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
 """
-QDeck Dynamic Wallpaper & Harmony Color Extractor
-Extracts dominant, vibrant, and optical tokens from the active wallpaper
-and harmonizes with the theme colors for authentic glassmorphism across
-ALL themes (Gruvbox, Everforest, Tokyo-Night, Nord, Catppuccin, etc.).
+QDeck Dynamic Wallpaper & Album Art Color Extractor
+Extracts dominant, primary accent, secondary accent, and optical glass tokens
+from the active wallpaper or current media album cover using shared quantization math.
 """
 
-import sys
+import colorsys
+import hashlib
+import io
+import json
 import os
 import re
-import json
-import hashlib
-import colorsys
 import subprocess
-from PIL import Image
+import sys
+import urllib.parse
+import urllib.request
 from collections import Counter
+from PIL import Image
 
 
 def hex_to_rgb(h):
     h = h.lstrip("#")
     if len(h) == 3:
         h = "".join(c * 2 for c in h)
-    return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+    return tuple(int(h[i : i + 2], 16) for i in (0, 2, 4))
 
 
 def rgb_to_hex(r, g, b):
-    return f"#{int(r):02x}{int(g):02x}{int(b):02x}"
+    return f"#{int(max(0, min(255, round(r)))):02x}{int(max(0, min(255, round(g)))):02x}{int(max(0, min(255, round(b)))):02x}"
 
 
 def blend_hex(h1, h2, w1=0.5):
@@ -33,39 +35,121 @@ def blend_hex(h1, h2, w1=0.5):
         rgb1 = hex_to_rgb(h1)
         rgb2 = hex_to_rgb(h2)
         w2 = 1.0 - w1
-        r = int(rgb1[0] * w1 + rgb2[0] * w2)
-        g = int(rgb1[1] * w1 + rgb2[1] * w2)
-        b = int(rgb1[2] * w1 + rgb2[2] * w2)
-        return rgb_to_hex(r, g, b)
+        return rgb_to_hex(
+            rgb1[0] * w1 + rgb2[0] * w2,
+            rgb1[1] * w1 + rgb2[1] * w2,
+            rgb1[2] * w1 + rgb2[2] * w2,
+        )
     except Exception:
         return h1
 
 
+def hue_distance(h1, h2):
+    d = abs(h1 - h2)
+    return min(d, 1.0 - d)
+
+
+def extract_image_palette(im_rgb, measure_top_lum=True):
+    """Extract tuned accent, secondary accent, dominant tone, and top-region luminance."""
+    w, h = im_rgb.size
+    top_area_luminance = 45.0
+    if measure_top_lum and w > 0 and h > 0:
+        top_crop = im_rgb.crop((0, 0, w, min(60, h)))
+        top_crop.thumbnail((80, 20))
+        top_data = list(
+            top_crop.get_flattened_data()
+            if hasattr(top_crop, "get_flattened_data")
+            else top_crop.getdata()
+        )
+        if top_data:
+            lum_sum = sum(0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2] for p in top_data)
+            top_area_luminance = lum_sum / len(top_data)
+
+    im_thumb = im_rgb.copy()
+    im_thumb.thumbnail((160, 160))
+    quantized = im_thumb.quantize(colors=32, method=Image.MEDIANCUT)
+    raw_palette = quantized.getpalette()[: 32 * 3]
+    raw_data = (
+        quantized.get_flattened_data()
+        if hasattr(quantized, "get_flattened_data")
+        else quantized.getdata()
+    )
+    color_counts = Counter(raw_data)
+
+    candidates = []
+    dominant_raw = None
+    max_raw_count = 0
+    dominant_chromatic = None
+    max_chrom_score = -1.0
+
+    for idx, count in color_counts.items():
+        r = raw_palette[idx * 3]
+        g = raw_palette[idx * 3 + 1]
+        b = raw_palette[idx * 3 + 2]
+        h_val, s_val, v_val = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+
+        if count > max_raw_count:
+            max_raw_count = count
+            dominant_raw = rgb_to_hex(r, g, b)
+
+        # Prefer a real chromatic surface tone over pure black shadows for dominant glass wash
+        if v_val >= 0.08:
+            chrom_score = (count**0.65) * (0.35 + s_val * 1.4)
+            if chrom_score > max_chrom_score:
+                max_chrom_score = chrom_score
+                dominant_chromatic = rgb_to_hex(r, g, b)
+
+        if s_val >= 0.12 and v_val >= 0.15:
+            sat_weight = s_val**0.8
+            val_weight = 1.0 - abs(v_val - 0.72)
+            score = (count**0.5) * (sat_weight * 2.2 + val_weight)
+            candidates.append((score, r, g, b, h_val, s_val, v_val, count))
+
+    candidates.sort(key=lambda x: x[0], reverse=True)
+
+    extracted_accent = None
+    extracted_secondary = None
+    if candidates:
+        best = candidates[0]
+        h_val, s_val, v_val = best[4], best[5], best[6]
+        s_tuned = max(0.56, min(0.88, s_val * 1.40))
+        v_tuned = max(0.84, min(0.96, v_val + 0.26))
+        r_f, g_f, b_f = colorsys.hsv_to_rgb(h_val, s_tuned, v_tuned)
+        extracted_accent = rgb_to_hex(r_f * 255, g_f * 255, b_f * 255)
+
+        # Pick a harmonious distinct secondary color from remaining candidates if available
+        for cand in candidates[1:]:
+            if hue_distance(h_val, cand[4]) >= 0.08:
+                s2 = max(0.42, min(0.82, cand[5] * 1.25))
+                v2 = max(0.78, min(0.95, cand[6] + 0.24))
+                r2, g2, b2 = colorsys.hsv_to_rgb(cand[4], s2, v2)
+                extracted_secondary = rgb_to_hex(r2 * 255, g2 * 255, b2 * 255)
+                break
+
+        if not extracted_secondary:
+            extracted_secondary = blend_hex(extracted_accent, "#ffffff", 0.55)
+
+    return {
+        "accent": extracted_accent,
+        "secondary": extracted_secondary,
+        "dominant": dominant_chromatic or dominant_raw,
+        "top_area_luminance": top_area_luminance,
+    }
+
+
 def detect_active_wallpaper():
     home = os.environ.get("HOME", "/home/ribs")
-    # 1. Check awww query if daemon is running
-    try:
-        out = subprocess.check_output(["awww", "query"], stderr=subprocess.DEVNULL, text=True)
-        for line in out.splitlines():
-            if "image:" in line:
-                p = line.split("image:")[-1].strip()
-                if os.path.exists(p):
-                    return os.path.realpath(p)
-    except Exception:
-        pass
+    for tool in ("awww", "swww"):
+        try:
+            out = subprocess.check_output([tool, "query"], stderr=subprocess.DEVNULL, text=True)
+            for line in out.splitlines():
+                if "image:" in line:
+                    p = line.split("image:")[-1].strip()
+                    if os.path.exists(p):
+                        return os.path.realpath(p)
+        except Exception:
+            pass
 
-    # 2. Check swww query if daemon is running
-    try:
-        out = subprocess.check_output(["swww", "query"], stderr=subprocess.DEVNULL, text=True)
-        for line in out.splitlines():
-            if "image:" in line:
-                p = line.split("image:")[-1].strip()
-                if os.path.exists(p):
-                    return os.path.realpath(p)
-    except Exception:
-        pass
-
-    # 3. Check current theme default.png symlink
     default_link = os.path.join(home, ".config/themes/current/default.png")
     if os.path.exists(default_link):
         return os.path.realpath(default_link)
@@ -101,16 +185,13 @@ def get_wallpaper_palette(wallpaper_path=None, theme_colors_path=None):
         except Exception:
             pass
 
-    # Base theme fallback tokens
     theme_accent = theme_tokens.get("accent", "#7daea3")
     background = theme_tokens.get("background", "#282828")
     dark_background = theme_tokens.get("dark_background", "#1d2021")
     lighter_background = theme_tokens.get("lighter_background", "#3c3836")
-    selection = theme_tokens.get("selection", "#3c3836")
     foreground = theme_tokens.get("foreground", "#ebdbb2")
     muted = theme_tokens.get("muted", "#7c6f64")
 
-    # Fast cache check using resolved file paths and mtimes
     try:
         wp_mtime = os.path.getmtime(real_wp_path) if real_wp_path else 0
         th_mtime = os.path.getmtime(real_theme_path) if real_theme_path else 0
@@ -118,104 +199,41 @@ def get_wallpaper_palette(wallpaper_path=None, theme_colors_path=None):
         wp_mtime = 0
         th_mtime = 0
 
-    cache_key = hashlib.md5(f"dyn-v3:{real_theme_path}:{th_mtime}:{real_wp_path}:{wp_mtime}".encode()).hexdigest()
+    cache_key = hashlib.md5(f"dyn-v4:{real_theme_path}:{th_mtime}:{real_wp_path}:{wp_mtime}".encode()).hexdigest()
     cache_path = f"/tmp/qs-palette-{cache_key}.json"
 
     if os.path.exists(cache_path):
         try:
             with open(cache_path, "r", encoding="utf-8") as f:
                 cached_data = json.load(f)
-                # Keep persistent state file synchronized
-                try:
-                    persistent_dir = os.path.join(home, ".local/state/qdeck")
-                    os.makedirs(persistent_dir, exist_ok=True)
-                    persistent_file = os.path.join(persistent_dir, "wallpaper-palette.json")
-                    with open(persistent_file, "w", encoding="utf-8") as pf:
-                        json.dump(cached_data, pf, indent=2)
-                        pf.flush()
-                except Exception:
-                    pass
+                _sync_persistent_palette(home, cached_data)
                 return cached_data
         except Exception:
             pass
 
-    extracted_accent = None
-    dominant_color = None
-    top_area_luminance = 45.0  # Default dark background
-
+    extracted = {"accent": None, "secondary": None, "dominant": None, "top_area_luminance": 45.0}
     if real_wp_path and os.path.exists(real_wp_path):
         try:
             with Image.open(real_wp_path) as im:
-                im_rgb = im.convert("RGB")
-                w, h = im_rgb.size
-
-                # Measure top bar region luminance to adapt glass opacity & prevent blindness
-                top_crop = im_rgb.crop((0, 0, w, min(60, h)))
-                top_crop.thumbnail((80, 20))
-                top_data = list(top_crop.get_flattened_data() if hasattr(top_crop, "get_flattened_data") else top_crop.getdata())
-                if top_data:
-                    lum_sum = sum(0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2] for p in top_data)
-                    top_area_luminance = lum_sum / len(top_data)
-
-                # Quantize thumbnail for dominant and accent extraction
-                im_thumb = im_rgb.copy()
-                im_thumb.thumbnail((160, 160))
-                quantized = im_thumb.quantize(colors=32, method=Image.MEDIANCUT)
-                raw_palette = quantized.getpalette()[:32*3]
-                raw_data = quantized.get_flattened_data() if hasattr(quantized, "get_flattened_data") else quantized.getdata()
-                color_counts = Counter(raw_data)
-
-                candidates = []
-                max_count = 0
-
-                for idx, count in color_counts.items():
-                    r = raw_palette[idx*3]
-                    g = raw_palette[idx*3 + 1]
-                    b = raw_palette[idx*3 + 2]
-                    h_val, s_val, v_val = colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
-
-                    if count > max_count:
-                        max_count = count
-                        dominant_color = rgb_to_hex(r, g, b)
-
-                    # Filter for viable UI accent colors
-                    if s_val >= 0.12 and v_val >= 0.15:
-                        # Scoring gives high weight to color identity (saturation) so we don't pick mud
-                        sat_weight = (s_val ** 0.8)
-                        val_weight = 1.0 - abs(v_val - 0.72)
-                        score = (count ** 0.5) * (sat_weight * 2.2 + val_weight)
-                        candidates.append((score, r, g, b, h_val, s_val, v_val, count))
-
-                candidates.sort(key=lambda x: x[0], reverse=True)
-
-                if candidates:
-                    best = candidates[0]
-                    h_val, s_val, v_val = best[4], best[5], best[6]
-
-                    # Harmonize & tune:
-                    # Never produce muddy, washed-out low contrast brown (V must be >= 0.86, S >= 0.58)
-                    s_tuned = max(0.58, min(0.85, s_val * 1.45))
-                    v_tuned = max(0.88, min(0.96, v_val + 0.28))
-
-                    r_f, g_f, b_f = colorsys.hsv_to_rgb(h_val, s_tuned, v_tuned)
-                    extracted_accent = rgb_to_hex(r_f * 255, g_f * 255, b_f * 255)
+                extracted = extract_image_palette(im.convert("RGB"), measure_top_lum=True)
         except Exception:
             pass
 
-    final_accent = extracted_accent or theme_accent
-    final_dominant = dominant_color or background
+    final_accent = extracted["accent"] or theme_accent
+    final_dominant = extracted["dominant"] or background
+    top_area_luminance = extracted["top_area_luminance"]
 
-    # High-contrast glass tokens
     is_light_top = top_area_luminance > 95.0
     final_selection = blend_hex(final_accent, dark_background, 0.28)
-    glass_tint = blend_hex(final_accent, final_dominant, 0.35)
+    glass_tint = blend_hex(final_accent, final_dominant, 0.42)
     glass_crest = blend_hex(final_accent, "#ffffff", 0.35)
     glass_border = blend_hex(final_accent, "#ffffff", 0.30)
-    glass_surface = blend_hex(final_dominant, dark_background, 0.25)
+    glass_surface = blend_hex(final_dominant, dark_background, 0.32)
 
     data = {
         "wallpaper": real_wp_path,
         "accent": final_accent,
+        "secondary": extracted["secondary"] or blend_hex(final_accent, "#ffffff", 0.55),
         "dominant": final_dominant,
         "background": background,
         "dark_background": dark_background,
@@ -230,7 +248,7 @@ def get_wallpaper_palette(wallpaper_path=None, theme_colors_path=None):
         "glass_crest": glass_crest,
         "glass_border": glass_border,
         "top_area_luminance": round(top_area_luminance, 1),
-        "is_light_wallpaper": is_light_top
+        "is_light_wallpaper": is_light_top,
     }
 
     try:
@@ -239,14 +257,85 @@ def get_wallpaper_palette(wallpaper_path=None, theme_colors_path=None):
     except Exception:
         pass
 
-    # Write to canonical persistent state file for Quickshell FileView reactive watchers
+    _sync_persistent_palette(home, data)
+    return data
+
+
+def _sync_persistent_palette(home, data):
     try:
         persistent_dir = os.path.join(home, ".local/state/qdeck")
         os.makedirs(persistent_dir, exist_ok=True)
         persistent_file = os.path.join(persistent_dir, "wallpaper-palette.json")
-        with open(persistent_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-            f.flush()
+        tmp_file = persistent_file + ".tmp"
+        with open(tmp_file, "w", encoding="utf-8") as pf:
+            json.dump(data, pf, indent=2)
+            pf.flush()
+        os.replace(tmp_file, persistent_file)
+    except Exception:
+        pass
+
+
+def get_album_palette(art_source):
+    src = str(art_source or "").strip()
+    if not src:
+        return {"artUrl": "", "valid": False}
+
+    local_path = ""
+    if src.startswith("file://"):
+        parsed = urllib.parse.urlparse(src)
+        local_path = urllib.parse.unquote(parsed.path)
+    elif src.startswith("/"):
+        local_path = src
+
+    mtime = 0
+    if local_path:
+        try:
+            mtime = os.path.getmtime(local_path)
+        except OSError:
+            return {"artUrl": src, "valid": False}
+
+    cache_key = hashlib.md5(f"album-v1:{src}:{mtime}".encode()).hexdigest()
+    cache_path = f"/tmp/qs-album-palette-{cache_key}.json"
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
+    extracted = None
+    try:
+        if local_path and os.path.isfile(local_path):
+            with Image.open(local_path) as im:
+                extracted = extract_image_palette(im.convert("RGB"), measure_top_lum=False)
+        elif src.startswith("http://") or src.startswith("https://"):
+            req = urllib.request.Request(src, headers={"User-Agent": "QDeck/1.0"})
+            with urllib.request.urlopen(req, timeout=2.5) as resp:
+                raw = resp.read(8 * 1024 * 1024)
+            with Image.open(io.BytesIO(raw)) as im:
+                extracted = extract_image_palette(im.convert("RGB"), measure_top_lum=False)
+    except Exception:
+        extracted = None
+
+    if not extracted or not extracted.get("accent"):
+        return {"artUrl": src, "valid": False}
+
+    acc = extracted["accent"]
+    dom = extracted["dominant"] or blend_hex(acc, "#0a0d12", 0.25)
+    sec = extracted["secondary"] or blend_hex(acc, "#ffffff", 0.60)
+    data = {
+        "artUrl": src,
+        "valid": True,
+        "accent": acc,
+        "secondary": sec,
+        "dominant": dom,
+        "glass_tint": blend_hex(acc, dom, 0.45),
+        "glass_border": blend_hex(acc, "#ffffff", 0.35),
+    }
+
+    try:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
     except Exception:
         pass
 
@@ -254,6 +343,9 @@ def get_wallpaper_palette(wallpaper_path=None, theme_colors_path=None):
 
 
 if __name__ == "__main__":
-    wp = sys.argv[1] if len(sys.argv) > 1 else None
-    result = get_wallpaper_palette(wp)
-    print(json.dumps(result))
+    if len(sys.argv) >= 2 and sys.argv[1] == "--album":
+        art = sys.argv[2] if len(sys.argv) > 2 else ""
+        print(json.dumps(get_album_palette(art)))
+    else:
+        wp = sys.argv[1] if len(sys.argv) > 1 else None
+        print(json.dumps(get_wallpaper_palette(wp)))

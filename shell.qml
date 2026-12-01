@@ -170,6 +170,10 @@ ShellRoot {
     }
 
     mediaController: MediaController {
+        onTrackKeyChanged: {
+            if (root.audioSyncService && isPlaying && trackKey !== "")
+                root.audioSyncService.resetTempo();
+        }
     }
 
     audioSyncService: AudioSyncService {

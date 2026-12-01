@@ -149,6 +149,27 @@ PanelWindow {
     property real dragProgress: 0
     // Bouncy morph transition (State A -> State B)
     property real animProgress: 0
+    property color mediaAccent: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumAccent : Theme.accent
+    property color mediaSecondary: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumSecondary : Theme.foreground
+    property color mediaDominant: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumDominant : Theme.barDominant
+
+    Behavior on mediaAccent {
+        ColorAnimation {
+            duration: 380
+        }
+    }
+
+    Behavior on mediaSecondary {
+        ColorAnimation {
+            duration: 380
+        }
+    }
+
+    Behavior on mediaDominant {
+        ColorAnimation {
+            duration: 380
+        }
+    }
     readonly property point popupPos: {
         var _ = root.open;
         var _e = Appearance.barEdge;
@@ -277,15 +298,17 @@ PanelWindow {
         height: root.contentHeight
         radius: Appearance.mediaIslandRadius
         baseColor: Theme.barBackground
+        accentTint: root.mediaAccent
+        active: !!(root.controller && root.controller.hasAlbumColors && root.controller.isPlaying)
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
         scale: 0.82 + (0.18 * root.animProgress)
         opacity: Math.min(1, root.animProgress * 1.5)
 
-        // Deep obsidian optical backing prevents translucent window bleed-through
+        // Deep obsidian optical backing + subtle album art atmospheric glow
         Rectangle {
             anchors.fill: parent
             radius: cardRect.radius
-            color: Qt.rgba(0.04, 0.06, 0.09, 0.9)
+            color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.90), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.16 : 0.0))
             z: -1
         }
 
@@ -296,6 +319,8 @@ PanelWindow {
             mode: "island"
             playing: !!(root.controller && root.controller.isPlaying)
             audioSync: root.audioSync
+            accentColor: root.mediaAccent
+            secondaryColor: root.mediaSecondary
             activeVisible: root.open && root.animProgress > 0.1
             x: 132
             width: Math.max(0, parent.width - 144)
@@ -384,7 +409,7 @@ PanelWindow {
                     anchors.fill: parent
                     radius: 14
                     color: "transparent"
-                    border.color: coverMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.5) : Theme.withAlpha(Theme.glassBorderColor, 0.3)
+                    border.color: coverMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.72) : Theme.withAlpha(root.mediaAccent, 0.40)
                     border.width: 1
                     z: 10
                 }
@@ -562,7 +587,7 @@ PanelWindow {
                             width: Math.max(0, Math.min(parent.width, parent.width * progressGrooveArea.curProgress))
                             height: 3.5
                             radius: 1.75
-                            color: Theme.accent
+                            color: root.mediaAccent
                         }
 
                         // Playback Knob / Scrubber Head
@@ -575,7 +600,7 @@ PanelWindow {
                             height: width
                             radius: width / 2
                             color: Theme.bright_foreground
-                            border.color: Theme.accent
+                            border.color: root.mediaAccent
                             border.width: 1.5
 
                             Behavior on width {
@@ -632,6 +657,16 @@ PanelWindow {
                             font.family: Fonts.monoFont
                             font.pixelSize: Fonts.scale(9.5)
                             color: Theme.muted
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !!(root.controller && root.controller.isPlaying && root.audioSync && root.audioSync.tempoLocked && root.audioSync.bpm > 0)
+                            text: root.audioSync ? (Math.round(root.audioSync.bpm) + " BPM") : ""
+                            font.family: Fonts.monoFont
+                            font.pixelSize: Fonts.scale(9)
+                            font.weight: Fonts.weightDemiBold
+                            color: Theme.withAlpha(root.mediaAccent, 0.9)
                         }
 
                         Text {
@@ -730,8 +765,8 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 19
-                                color: playMouse.pressed ? Theme.withAlpha(Theme.accent, 0.38) : (playMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.26) : Theme.withAlpha(Theme.accent, 0.16))
-                                border.color: playMouse.containsMouse ? Theme.accent : Theme.withAlpha(Theme.accent, 0.6)
+                                color: playMouse.pressed ? Theme.withAlpha(root.mediaAccent, 0.38) : (playMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.26) : Theme.withAlpha(root.mediaAccent, 0.16))
+                                border.color: playMouse.containsMouse ? root.mediaAccent : Theme.withAlpha(root.mediaAccent, 0.6)
                                 border.width: 1.5
 
                                 Behavior on color {

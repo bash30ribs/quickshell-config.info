@@ -1,7 +1,9 @@
 /*
- * QDeck: Real-time PipeWire audio analyzer with autocorrelation BPM locking for QuickShell.
- * Ensures wave/animation pace only speeds up when sustained musical tempo matches that pace.
- * Outputs smoothed frames (~47 Hz when audio active): "<level> <bass> <beat> <bps>\n"
+ * QDeck: Real-time PipeWire audio analyzer with 50% Hann-overlap FFT,
+ * volume-invariant multi-band onset strength, and octave-resolved autocorrelation BPM.
+ * Connects to the active default sink monitor via libpulse + FFTW3f.
+ * Emits (~47 Hz when audio active):
+ *   "<level> <bass> <beat> <bps> <bpm> <conf> <mid> <treble>\n"
  */
 #define _POSIX_C_SOURCE 200809L
 
@@ -18,15 +20,18 @@
 #include <unistd.h>
 
 #define SAMPLE_RATE 48000
+#define CHANNELS 2
 #define FFT_SIZE 1024
-#define HOP_SIZE 1024
-#define HOP_HZ ((float)SAMPLE_RATE / (float)HOP_SIZE) /* 46.875 Hz */
+#define HOP_SIZE 512 /* 50% overlap for flat Hann window energy response (93.75 Hz) */
+#define HOP_HZ ((float)SAMPLE_RATE / (float)HOP_SIZE)
 #define BINS (FFT_SIZE / 2 + 1)
 
-/* 4.1s onset-strength history ring for autocorrelation tempo detection */
-#define OSS_LEN 192
-#define LAG_MIN 14 /* ~200.9 BPM ceiling */
-#define LAG_MAX 53 /* ~53.1 BPM floor */
+/* ~5.46s onset-strength history ring at 93.75 Hz */
+#define OSS_LEN 512
+#define LAG_MIN 29  /* ~194.0 BPM ceiling */
+#define LAG_MAX 104 /* ~54.1 BPM floor */
+
+static volatile sig_atomic_t g_reset_tempo_requested = 0;
 
 typedef struct {
     pa_mainloop *mainloop;
@@ -36,6 +41,7 @@ typedef struct {
     char current_source[512];
 
     float ring[FFT_SIZE];
+    float ring_side[FFT_SIZE];
     int ring_pos;
     int hop_accum;
 
@@ -44,6 +50,7 @@ typedef struct {
     fftwf_complex *fft_out;
     fftwf_plan plan;
     float prev_log_mag[BINS];
+    float flux_ma;
 
     float oss_ring[OSS_LEN];
     int oss_pos;
@@ -54,12 +61,18 @@ typedef struct {
     int bpm_hist_count;
     int confirm_streak;
 
+    /* Volume-invariant AGC & dynamic envelope followers */
+    float agc_rms;
     float rms_peak;
     float bass_peak;
+    float mid_peak;
+    float treble_peak;
     float beat_flux_mean;
 
     float level_env;
     float bass_env;
+    float mid_env;
+    float treble_env;
     float beat_env;
     float confirmed_bps; /* beats per second (1.0 = 60 BPM, 2.0 = 120 BPM) */
     float tempo_conf;
@@ -93,6 +106,27 @@ static void on_sig(pa_mainloop_api *a, pa_signal_event *e, int sig, void *userda
     }
 }
 
+static void on_usr1(pa_mainloop_api *a, pa_signal_event *e, int sig, void *userdata) {
+    (void)a;
+    (void)e;
+    (void)sig;
+    (void)userdata;
+    g_reset_tempo_requested = 1;
+}
+
+static void reset_tempo_state(App *app) {
+    app->oss_pos = 0;
+    app->oss_filled = 0;
+    app->bpm_hist_pos = 0;
+    app->bpm_hist_count = 0;
+    app->confirm_streak = 0;
+    app->tempo_conf = 0.0f;
+    app->confirmed_bps = 1.15f;
+    app->flux_ma = 0.0f;
+    app->beat_flux_mean = 0.25f;
+    memset(app->oss_ring, 0, sizeof(app->oss_ring));
+}
+
 static float median5(const float *arr, int count) {
     float tmp[5];
     int n = count < 5 ? count : 5;
@@ -110,75 +144,107 @@ static float median5(const float *arr, int count) {
     return tmp[n / 2];
 }
 
-/* Estimate true periodic BPM from sliding 4.1s bass/low-mid onset strength signal */
+/* Estimate true periodic BPM from sliding 5.5s multi-band onset strength signal */
 static void update_tempo_estimate(App *app) {
     int n = app->oss_filled < OSS_LEN ? app->oss_filled : OSS_LEN;
-    if (n < 96) {
-        /* Wait for at least ~2 seconds of rhythmic history before trusting fast paces */
+    if (n < 120) {
+        /* Need at least ~1.28s of active audio history before confirming tempo */
         app->tempo_conf = 0.0f;
         return;
     }
 
-    float sig[OSS_LEN];
-    double mean = 0.0;
+    double sig[OSS_LEN];
+    float raw_sig[OSS_LEN];
+    double prefix[OSS_LEN + 1];
     int start = (app->oss_pos - n + OSS_LEN) % OSS_LEN;
+    prefix[0] = 0.0;
     for (int i = 0; i < n; i++) {
         float v = app->oss_ring[(start + i) % OSS_LEN];
-        sig[i] = v;
-        mean += (double)v;
+        raw_sig[i] = v;
+        prefix[i + 1] = prefix[i] + (double)v;
+    }
+
+    /* Zero-phase local mean subtraction (+-24 hops) removes slow dynamics drift */
+    double mean = 0.0;
+    const int half_w = 24;
+    for (int i = 0; i < n; i++) {
+        int lo = (i - half_w > 0) ? (i - half_w) : 0;
+        int hi = (i + half_w + 1 < n) ? (i + half_w + 1) : n;
+        double local_avg = (prefix[hi] - prefix[lo]) / (double)(hi - lo);
+        double hp = (double)raw_sig[i] - local_avg * 0.50;
+        if (hp < 0.0) hp = 0.0;
+        sig[i] = hp;
+        mean += hp;
     }
     mean /= (double)n;
 
     double r0 = 0.0;
     for (int i = 0; i < n; i++) {
-        sig[i] -= (float)mean;
-        r0 += (double)sig[i] * (double)sig[i];
+        sig[i] -= mean;
+        r0 += sig[i] * sig[i];
     }
-    /* Ignore beatless drones/LFO swells whose onset-strength modulation is tiny */
-    float oss_rms = sqrtf((float)(r0 / (double)n));
-    if (r0 < 1e-4 || oss_rms < 0.20f) {
+
+    /* Scale-invariant variation check: filters flat drones while remaining volume-independent */
+    float std_dev = sqrtf((float)(r0 / (double)n));
+    float coeff_var = std_dev / (float)(mean + 1e-4);
+    if (r0 < 1e-5 || coeff_var < 0.20f) {
         app->tempo_conf = 0.0f;
         if (app->confirm_streak > 0) app->confirm_streak--;
-        app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.10f;
+        app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.08f;
         return;
     }
 
-    double acf[OSS_LEN / 2 + 1];
-    int max_acf_lag = n / 2;
-    if (max_acf_lag > LAG_MAX * 2 + 2) max_acf_lag = LAG_MAX * 2 + 2;
+    double acf[OSS_LEN];
+    int max_acf_lag = (int)(n * 0.72f);
+    if (max_acf_lag > LAG_MAX * 3 + 2) max_acf_lag = LAG_MAX * 3 + 2;
+    if (max_acf_lag >= n - 8) max_acf_lag = n - 8;
+
     for (int lag = 1; lag <= max_acf_lag; lag++) {
         double sum = 0.0;
         int pairs = n - lag;
         for (int i = 0; i < pairs; i++) {
-            sum += (double)sig[i] * (double)sig[i + lag];
+            sum += sig[i] * sig[i + lag];
         }
-        /* Unbiased scaling adjusted smoothly toward longer lags */
         acf[lag] = (sum * (double)n / (double)pairs) / r0;
     }
 
-    int best_lag = 38; /* ~74 BPM default */
+    int max_cand_lag = (int)(n * 0.56f);
+    if (max_cand_lag > 98) max_cand_lag = 98; /* ~57.4 BPM floor */
+
+    int best_lag = 50; /* ~112 BPM fallback */
     double best_score = -1.0;
     double best_raw = 0.0;
+    double avg_pos_acf = 0.0;
+    int pos_count = 0;
 
-    for (int lag = LAG_MIN; lag <= LAG_MAX && lag <= max_acf_lag; lag++) {
+    const int lag_min = 31; /* ~181.5 BPM ceiling */
+    for (int lag = lag_min; lag <= max_cand_lag && lag <= max_acf_lag; lag++) {
+        if (acf[lag] > 0.0) {
+            avg_pos_acf += acf[lag];
+            pos_count++;
+        }
+    }
+    avg_pos_acf = (pos_count > 0) ? (avg_pos_acf / (double)pos_count) : 0.0;
+
+    for (int lag = lag_min; lag <= max_cand_lag && lag <= max_acf_lag; lag++) {
         double r = acf[lag];
-        if (r <= 0.0) continue;
+        if (r <= 0.05) continue;
 
-        /* Harmonic reinforcement at 2x and 3x lag rewards true periodic repetition */
+        /* Harmonic reinforcement across 2x & 3x periods confirms steady meter */
         double h2 = (lag * 2 <= max_acf_lag && acf[lag * 2] > 0.0) ? acf[lag * 2] : 0.0;
         double h3 = (lag * 3 <= max_acf_lag && acf[lag * 3] > 0.0) ? acf[lag * 3] : 0.0;
         double score = r + 0.35 * h2 + 0.15 * h3;
 
-        /* Only suppress double-time half-lag if double period (2*lag) is noticeably stronger (kick+snare/hat asymmetry) */
-        if (lag * 2 <= LAG_MAX && acf[lag * 2] > r * 1.06) {
+        float bpm_cand = (HOP_HZ * 60.0f) / (float)lag;
+        /* Penalize double-time only if double-period is strongly asymmetric & fast */
+        if (lag * 2 <= max_acf_lag && acf[lag * 2] > r * 1.45 && bpm_cand > 135.0f) {
             score *= 0.72;
         }
 
-        /* Gentle perceptual tempo prior centered around 108 BPM */
-        float bpm_cand = (HOP_HZ * 60.0f) / (float)lag;
-        float oct_dist = log2f(bpm_cand / 108.0f);
-        double prior = 1.0 - 0.04 * (double)(oct_dist * oct_dist);
-        score *= prior;
+        /* Perceptual log-Gaussian prior centered around 116 BPM */
+        float oct_dist = log2f(bpm_cand / 116.0f);
+        double prior = exp(-0.5 * (double)(oct_dist * oct_dist) / (0.46 * 0.46));
+        score *= (0.52 + 0.48 * prior);
 
         if (score > best_score) {
             best_score = score;
@@ -187,9 +253,31 @@ static void update_tempo_estimate(App *app) {
         }
     }
 
-    /* Parabolic interpolation around best_lag for smooth fractional BPM resolution */
+    /* Octave refinement: resolve half-tempo lock when true beat pulses at half-lag */
+    if (best_lag > 64) {
+        int hl = (int)lrintf((float)best_lag * 0.5f);
+        int lo_l = (hl - 1 > lag_min) ? (hl - 1) : lag_min;
+        int hi_l = (hl + 1 < max_cand_lag) ? (hl + 1) : max_cand_lag;
+        if (lo_l <= hi_l && hi_l <= max_acf_lag) {
+            int hl_idx = lo_l;
+            double hl_peak = acf[lo_l];
+            for (int k = lo_l + 1; k <= hi_l; k++) {
+                if (acf[k] > hl_peak) {
+                    hl_peak = acf[k];
+                    hl_idx = k;
+                }
+            }
+            float hl_bpm = (HOP_HZ * 60.0f) / (float)hl_idx;
+            if (hl_bpm <= 172.0f && hl_peak >= fmax(0.28, best_raw * 0.44)) {
+                best_lag = hl_idx;
+                best_raw = hl_peak;
+            }
+        }
+    }
+
+    /* Parabolic interpolation for sub-frame BPM accuracy */
     float frac_lag = (float)best_lag;
-    if (best_lag > LAG_MIN && best_lag < LAG_MAX && best_lag + 1 <= max_acf_lag) {
+    if (best_lag > lag_min && best_lag < max_cand_lag && best_lag + 1 <= max_acf_lag) {
         double y0 = acf[best_lag - 1];
         double y1 = acf[best_lag];
         double y2 = acf[best_lag + 1];
@@ -200,38 +288,56 @@ static void update_tempo_estimate(App *app) {
         }
     }
 
-    float raw_conf = clampf((float)best_raw, 0.0f, 1.0f);
+    double prominence = best_raw - avg_pos_acf;
+    float raw_conf = clampf((float)(best_raw * 0.78 + fmax(0.0, prominence) * 0.85), 0.0f, 1.0f);
     app->tempo_conf = raw_conf;
 
-    /* Only accept tempo & allow pace upgrades when periodicity confidence confirms a steady rhythm */
-    if (raw_conf >= 0.26f) {
-        float est_bpm = clampf((HOP_HZ * 60.0f) / frac_lag, 54.0f, 192.0f);
+    /* Lock tempo whenever periodic peak clearly rises above background correlation */
+    if (best_raw >= 0.16 && prominence >= 0.06) {
+        float est_bpm = clampf((HOP_HZ * 60.0f) / frac_lag, 54.0f, 185.0f);
+
+        /* Reject single-frame octave jumps once already locked unless confirmed consecutively */
+        if (app->confirm_streak >= 3) {
+            float prev_med = median5(app->bpm_hist, app->bpm_hist_count);
+            float ratio = est_bpm / fmaxf(prev_med, 40.0f);
+            if ((ratio > 1.85f || ratio < 0.54f) && raw_conf < 0.45f) {
+                /* Fold harmonic candidate back toward confirmed octave if weak */
+                if (ratio > 1.85f && est_bpm * 0.5f >= 54.0f) est_bpm *= 0.5f;
+                else if (ratio < 0.54f && est_bpm * 2.0f <= 194.0f) est_bpm *= 2.0f;
+            }
+        }
+
         app->bpm_hist[app->bpm_hist_pos] = est_bpm;
         app->bpm_hist_pos = (app->bpm_hist_pos + 1) % 5;
         if (app->bpm_hist_count < 5) app->bpm_hist_count++;
-        if (app->confirm_streak < 20) app->confirm_streak++;
+        if (app->confirm_streak < 24) app->confirm_streak++;
 
         if (app->confirm_streak >= 2) {
             float med_bpm = median5(app->bpm_hist, app->bpm_hist_count);
-            float target_bps = clampf(med_bpm / 60.0f, 0.90f, 3.20f);
-            if (target_bps > app->confirmed_bps)
-                app->confirmed_bps += (target_bps - app->confirmed_bps) * 0.22f;
-            else
-                app->confirmed_bps += (target_bps - app->confirmed_bps) * 0.16f;
+            float target_bps = clampf(med_bpm / 60.0f, 0.90f, 3.23f);
+            /* Converge promptly right after lock (~1.5s), then smooth steadily */
+            float alpha = (app->confirm_streak <= 6) ? 0.36f : 0.18f;
+            app->confirmed_bps += (target_bps - app->confirmed_bps) * alpha;
         }
     } else {
-        /* Beatless / ambient / sparse speech: decay smoothly back to relaxed slow pace */
+        /* Beatless ambient or unrhythmic passage: gently relax */
         if (app->confirm_streak > 0) app->confirm_streak--;
-        app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.10f;
+        app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.08f;
     }
 }
 
 static void process_hop(App *app) {
+    if (g_reset_tempo_requested) {
+        g_reset_tempo_requested = 0;
+        reset_tempo_state(app);
+    }
+
     double sum_sq = 0.0;
     for (int i = 0; i < FFT_SIZE; i++) {
         int idx = (app->ring_pos + i) % FFT_SIZE;
         float s = app->ring[idx];
-        sum_sq += (double)s * (double)s;
+        float ss = app->ring_side[idx];
+        sum_sq += 0.5 * ((double)s * (double)s + (double)ss * (double)ss);
         app->fft_in[i] = s * app->hann[i];
     }
 
@@ -240,25 +346,40 @@ static void process_hop(App *app) {
 
     double t = now_monotonic();
 
-    /* Silence gate */
-    if (rms < 2.5e-5f) {
+    /* Silence gate (-96 dBFS): keeps low-volume music fully active */
+    if (rms < 1.5e-5f) {
         app->silent_frames++;
-        app->level_env *= 0.70f;
-        app->bass_env *= 0.67f;
-        app->beat_env *= 0.61f;
-        app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.08f;
-        app->confirm_streak = 0;
+        app->level_env *= 0.78f;
+        app->bass_env *= 0.75f;
+        app->mid_env *= 0.75f;
+        app->treble_env *= 0.75f;
+        app->beat_env *= 0.72f;
         app->oss_ring[app->oss_pos] = 0.0f;
         app->oss_pos = (app->oss_pos + 1) % OSS_LEN;
 
-        if (app->silent_frames < 30 || !app->settled_emitted) {
+        /* Only drop locked tempo if silence persists > ~0.55s (pause / between tracks) */
+        if (app->silent_frames == 52) {
+            app->confirm_streak = 0;
+            app->tempo_conf = 0.0f;
+            app->oss_filled = 0;
+            app->bpm_hist_count = 0;
+        }
+        if (app->silent_frames >= 52) {
+            app->confirmed_bps += (1.10f - app->confirmed_bps) * 0.08f;
+        }
+
+        if (app->silent_frames < 60 || !app->settled_emitted) {
             if ((t - app->last_emit_sec) >= 0.020) {
                 app->last_emit_sec = t;
+                float bpm = app->confirmed_bps * 60.0f;
                 if (app->level_env < 0.004f && app->bass_env < 0.004f && app->beat_env < 0.004f) {
-                    printf("0.000 0.000 0.000 1.100\n");
+                    printf("0.000 0.000 0.000 1.100 66.0 0.000 0.000 0.000\n");
                     app->settled_emitted = 1;
                 } else {
-                    printf("%.3f %.3f %.3f %.3f\n", app->level_env, app->bass_env, app->beat_env, app->confirmed_bps);
+                    printf("%.3f %.3f %.3f %.3f %.1f %.3f %.3f %.3f\n",
+                           app->level_env, app->bass_env, app->beat_env,
+                           app->confirmed_bps, bpm, app->tempo_conf,
+                           app->mid_env, app->treble_env);
                 }
                 fflush(stdout);
             }
@@ -266,33 +387,59 @@ static void process_hop(App *app) {
         return;
     }
 
+    /* Fresh phrase after real silence pause -> clear stale beat history immediately */
+    if (app->silent_frames >= 45) {
+        app->oss_filled = 0;
+        app->confirm_streak = 0;
+        app->bpm_hist_count = 0;
+    }
     app->silent_frames = 0;
     app->settled_emitted = 0;
 
-    /* Extract sub-bass energy (bins 1..4) and low/mid beat onset flux (bins 1..14: ~47-656Hz, kick-weighted) */
+    /* Volume-invariant AGC baseline (tracks average playback volume smoothly) */
+    if (rms > app->agc_rms)
+        app->agc_rms += (rms - app->agc_rms) * 0.14f;
+    else
+        app->agc_rms += (rms - app->agc_rms) * 0.015f;
+    float spec_scale = 1.0f / fmaxf(app->agc_rms * 28.0f, 1e-4f);
+
+    /* Extract 4 logarithmic frequency bands & volume-invariant multi-band onset flux */
     float bass_energy = 0.0f;
+    float mid_energy = 0.0f;
+    float treble_energy = 0.0f;
     float beat_flux = 0.0f;
-    for (int k = 1; k <= 20 && k < BINS; k++) {
+
+    for (int k = 1; k <= 179 && k < BINS; k++) {
         float re = app->fft_out[k][0];
         float im = app->fft_out[k][1];
         float mag = sqrtf(re * re + im * im);
-        float logm = log1pf(mag * 1.5f);
+        float logm = log1pf(mag * spec_scale);
 
         if (k <= 4) {
             bass_energy += mag;
+        } else if (k <= 42) {
+            mid_energy += mag;
+        } else {
+            treble_energy += mag;
         }
 
         float diff = logm - app->prev_log_mag[k];
-        if (diff > 0.0f && k <= 14) {
-            /* Weight fundamental kick & bassline strongly so hi-hat ticks do not fake fast tempo */
-            float w = (k <= 4) ? 2.4f : ((k <= 8) ? 1.1f : 0.45f);
+        if (diff > 0.0f) {
+            float w = (k <= 4) ? 1.65f : ((k <= 14) ? 1.30f : ((k <= 55) ? 0.85f : 0.40f));
             beat_flux += w * diff;
         }
-        app->prev_log_mag[k] = logm;
+        /* Fast attack / moderate release spectral memory sharpens transients */
+        app->prev_log_mag[k] = app->prev_log_mag[k] * 0.35f + logm * 0.65f;
     }
-    bass_energy /= 4.0f;
 
-    /* Push onset strength into 4.1s autocorrelation ring */
+    bass_energy /= 4.0f;
+    mid_energy /= 38.0f;
+    treble_energy /= 137.0f;
+
+    /* Store raw weighted flux so update_tempo_estimate applies zero-phase local mean filter */
+    app->flux_ma = app->flux_ma * 0.90f + beat_flux * 0.10f;
+    float rectified_flux = fmaxf(0.0f, beat_flux - app->flux_ma * 0.55f);
+
     app->oss_ring[app->oss_pos] = beat_flux;
     app->oss_pos = (app->oss_pos + 1) % OSS_LEN;
     if (app->oss_filled < OSS_LEN) app->oss_filled++;
@@ -302,35 +449,39 @@ static void process_hop(App *app) {
         update_tempo_estimate(app);
     }
 
-    /* Adaptive rolling peak envelope */
-    app->rms_peak = fmaxf(rms, fmaxf(0.012f, app->rms_peak * 0.993f));
-    app->bass_peak = fmaxf(bass_energy, fmaxf(0.45f, app->bass_peak * 0.992f));
+    /* Adaptive rolling peak envelopes */
+    app->rms_peak = fmaxf(rms, fmaxf(1e-4f, app->rms_peak * 0.994f));
+    app->bass_peak = fmaxf(bass_energy, fmaxf(1e-3f, app->bass_peak * 0.993f));
+    app->mid_peak = fmaxf(mid_energy, fmaxf(1e-3f, app->mid_peak * 0.993f));
+    app->treble_peak = fmaxf(treble_energy, fmaxf(5e-4f, app->treble_peak * 0.993f));
 
     float norm_level = clampf(powf(rms / app->rms_peak, 0.72f), 0.0f, 1.0f);
-    float norm_bass = clampf(powf(bass_energy / app->bass_peak, 0.78f), 0.0f, 1.0f);
+    float norm_bass = clampf(powf(bass_energy / app->bass_peak, 0.76f), 0.0f, 1.0f);
+    float norm_mid = clampf(powf(mid_energy / app->mid_peak, 0.78f), 0.0f, 1.0f);
+    float norm_treble = clampf(powf(treble_energy / app->treble_peak, 0.80f), 0.0f, 1.0f);
 
-    if (norm_level > app->level_env)
-        app->level_env += (norm_level - app->level_env) * 0.62f;
-    else
-        app->level_env += (norm_level - app->level_env) * 0.22f;
+    app->level_env += (norm_level - app->level_env) * ((norm_level > app->level_env) ? 0.52f : 0.18f);
+    app->bass_env += (norm_bass - app->bass_env) * ((norm_bass > app->bass_env) ? 0.58f : 0.22f);
+    app->mid_env += (norm_mid - app->mid_env) * ((norm_mid > app->mid_env) ? 0.50f : 0.20f);
+    app->treble_env += (norm_treble - app->treble_env) * ((norm_treble > app->treble_env) ? 0.48f : 0.20f);
 
-    if (norm_bass > app->bass_env)
-        app->bass_env += (norm_bass - app->bass_env) * 0.70f;
-    else
-        app->bass_env += (norm_bass - app->bass_env) * 0.26f;
-
-    /* Beat kick gate gated sensibly to confirmed tempo half-period so slow songs cannot multi-trigger */
-    app->beat_flux_mean = app->beat_flux_mean * 0.91f + beat_flux * 0.09f;
-    app->beat_env *= 0.68f;
+    /* Volume-invariant kick/beat trigger gated sensibly to confirmed tempo */
+    app->beat_flux_mean = app->beat_flux_mean * 0.94f + rectified_flux * 0.06f;
+    app->beat_env *= 0.76f;
     float min_beat_gap = clampf(0.55f / fmaxf(app->confirmed_bps, 0.85f), 0.20f, 0.58f);
-    if (beat_flux > fmaxf(app->beat_flux_mean * 1.72f + 0.18f, 1.05f) && (t - app->last_onset_sec) >= (double)min_beat_gap) {
+    float beat_thresh = fmaxf(app->beat_flux_mean * 1.85f + 0.05f, 0.28f);
+    if (rectified_flux > beat_thresh && (t - app->last_onset_sec) >= (double)min_beat_gap) {
         app->last_onset_sec = t;
-        app->beat_env = fminf(1.0f, app->beat_env + 0.90f);
+        app->beat_env = 1.0f;
     }
 
     if ((t - app->last_emit_sec) >= 0.020) {
         app->last_emit_sec = t;
-        if (printf("%.3f %.3f %.3f %.3f\n", app->level_env, app->bass_env, app->beat_env, app->confirmed_bps) < 0 || fflush(stdout) != 0) {
+        float bpm = app->confirmed_bps * 60.0f;
+        if (printf("%.3f %.3f %.3f %.3f %.1f %.3f %.3f %.3f\n",
+                   app->level_env, app->bass_env, app->beat_env,
+                   app->confirmed_bps, bpm, app->tempo_conf,
+                   app->mid_env, app->treble_env) < 0 || fflush(stdout) != 0) {
             if (app->mainloop) pa_mainloop_quit(app->mainloop, 0);
         }
     }
@@ -345,9 +496,13 @@ static void on_stream_read(pa_stream *s, size_t length, void *userdata) {
     while (pa_stream_peek(s, &data, &nbytes) == 0 && nbytes > 0) {
         if (data) {
             const float *samples = (const float *)data;
-            size_t nsamples = nbytes / sizeof(float);
-            for (size_t i = 0; i < nsamples; i++) {
-                app->ring[app->ring_pos] = samples[i];
+            size_t frames = nbytes / (sizeof(float) * CHANNELS);
+            for (size_t i = 0; i < frames; i++) {
+                float l = samples[i * 2];
+                float r = samples[i * 2 + 1];
+                /* Asymmetric mono downmix avoids L=-R cancellation while preserving mono gain = 1.0 */
+                app->ring[app->ring_pos] = 0.60f * l + 0.40f * r;
+                app->ring_side[app->ring_pos] = 0.40f * l + 0.60f * r;
                 app->ring_pos = (app->ring_pos + 1) % FFT_SIZE;
                 app->hop_accum++;
                 if (app->hop_accum >= HOP_SIZE) {
@@ -361,9 +516,13 @@ static void on_stream_read(pa_stream *s, size_t length, void *userdata) {
 }
 
 static void on_stream_state(pa_stream *s, void *userdata) {
-    (void)userdata;
-    if (pa_stream_get_state(s) == PA_STREAM_FAILED) {
+    App *app = (App *)userdata;
+    pa_stream_state_t st = pa_stream_get_state(s);
+    if (st == PA_STREAM_FAILED) {
         fprintf(stderr, "qdeck-audio-sync: stream failed\n");
+        if (app && app->mainloop) {
+            pa_mainloop_quit(app->mainloop, 1);
+        }
     }
 }
 
@@ -387,7 +546,7 @@ static void connect_monitor_stream(App *app, const char *sink_name) {
     pa_sample_spec ss = {
         .format = PA_SAMPLE_FLOAT32LE,
         .rate = SAMPLE_RATE,
-        .channels = 1,
+        .channels = CHANNELS,
     };
     app->stream = pa_stream_new(app->ctx, "QDeck Audio Sync", &ss, NULL);
     if (!app->stream) return;
@@ -400,7 +559,7 @@ static void connect_monitor_stream(App *app, const char *sink_name) {
         .tlength = (uint32_t)-1,
         .prebuf = (uint32_t)-1,
         .minreq = (uint32_t)-1,
-        .fragsize = HOP_SIZE * (uint32_t)sizeof(float),
+        .fragsize = HOP_SIZE * CHANNELS * (uint32_t)sizeof(float),
     };
     pa_stream_connect_record(
         app->stream,
@@ -451,9 +610,12 @@ int main(void) {
 
     App app;
     memset(&app, 0, sizeof(app));
-    app.rms_peak = 0.05f;
-    app.bass_peak = 0.60f;
-    app.beat_flux_mean = 0.60f;
+    app.agc_rms = 0.03f;
+    app.rms_peak = 0.02f;
+    app.bass_peak = 0.10f;
+    app.mid_peak = 0.05f;
+    app.treble_peak = 0.02f;
+    app.beat_flux_mean = 0.25f;
     app.confirmed_bps = 1.15f; /* ~69 BPM calm start until steady pace is confirmed */
     app.last_onset_sec = now_monotonic();
     app.last_emit_sec = 0.0;
@@ -470,6 +632,7 @@ int main(void) {
     pa_signal_init(app.api);
     pa_signal_new(SIGINT, on_sig, &app);
     pa_signal_new(SIGTERM, on_sig, &app);
+    pa_signal_new(SIGUSR1, on_usr1, &app);
 
     app.ctx = pa_context_new(app.api, "QDeck Audio Sync");
     pa_context_set_state_callback(app.ctx, on_ctx_state, &app);

@@ -13,6 +13,20 @@ Item {
     property MediaController mediaController: null
     property AudioSyncService audioSync: null
     readonly property bool isPlaying: !!(root.mediaController && root.mediaController.isPlaying)
+    property color waveAccent: (root.mediaController && root.mediaController.hasAlbumColors) ? root.mediaController.albumAccent : Theme.accent
+    property color waveSecondary: (root.mediaController && root.mediaController.hasAlbumColors) ? root.mediaController.albumSecondary : Theme.bright_foreground
+
+    Behavior on waveAccent {
+        ColorAnimation {
+            duration: 420
+        }
+    }
+
+    Behavior on waveSecondary {
+        ColorAnimation {
+            duration: 420
+        }
+    }
     property real waveEnergy: root.isPlaying ? 1 : 0
     property real phase: 0
     property real _animAccum: 0
@@ -215,9 +229,10 @@ Item {
 
             var dt = root._animAccum;
             root._animAccum = 0;
+            var locked = !!(root.audioSync && root.audioSync.tempoLocked);
             var liveSig = !!(root.audioSync && root.audioSync.hasSignal);
-            var bps = liveSig ? root.audioSync.speed : 1.15;
-            var rate = liveSig ? (0.45 + bps * 1.15) : 1.5;
+            var bps = locked ? root.audioSync.speed : 1.05;
+            var rate = liveSig ? (locked ? (Math.PI * 0.72 * bps) : 2.15) : 1.35;
             root.phase = (root.phase + dt * rate) % (Math.PI * 200);
         }
     }
@@ -259,12 +274,16 @@ Item {
 
                     required property var modelData
                     readonly property bool liveSig: !!(root.audioSync && root.audioSync.hasSignal)
-                    readonly property real lv: liveSig ? root.audioSync.level : 0.28
-                    readonly property real bs: liveSig ? root.audioSync.bass : 0.24
+                    readonly property real lv: liveSig ? root.audioSync.level : 0.14
+                    readonly property real bs: liveSig ? root.audioSync.bass : 0.10
+                    readonly property real md: liveSig ? root.audioSync.mid : 0.10
+                    readonly property real tr: liveSig ? root.audioSync.treble : 0.08
                     readonly property real bt: liveSig ? root.audioSync.beat : 0
                     readonly property real focusBoost: modelData.focused ? 1 : 0.78
-                    readonly property real groove: liveSig ? (0.42 + 0.62 * lv + 0.52 * bs + 0.35 * bt) : (0.76 + 0.20 * Math.sin(root.phase * 1.9))
+                    readonly property real groove: liveSig ? (0.36 + 0.62 * lv + 0.56 * bs + 0.36 * bt) : (0.48 + 0.12 * Math.sin(root.phase * 1.9))
+                    readonly property real harmGroove: liveSig ? (0.32 + 0.58 * md + 0.42 * tr + 0.25 * bt) : (0.42 + 0.10 * Math.cos(root.phase * 1.5))
                     readonly property real ampScale: root.waveEnergy * groove * focusBoost
+                    readonly property real harmAmpScale: root.waveEnergy * harmGroove * focusBoost
                     readonly property real glowPulse: 1 + 0.35 * bt
 
                     x: modelData.x
@@ -279,22 +298,22 @@ Item {
                         anchors.bottom: parent.bottom
                         height: Math.min(130, Math.max(72, Math.round(kittyBounds.height * 0.14)))
 
-                        // Back ambient swell (GPU CurveRenderer — static gradient + GPU opacity)
+                        // Back ambient swell synced to album secondary & mid harmonies (GPU CurveRenderer)
                         GlassWaveRibbon {
                             anchors.fill: parent
                             phase: -root.phase * 0.85 + 1.2
                             baseFraction: 0.56
                             frequency: 6.8
-                            amplitudePx: 12 * kittyBounds.ampScale
+                            amplitudePx: 12 * kittyBounds.harmAmpScale
                             edgeTaperBase: 0.35
-                            strokeColor: Theme.withAlpha(Theme.accent, 0.25)
-                            fillColor: Theme.accent
+                            strokeColor: Theme.withAlpha(root.waveSecondary, 0.28)
+                            fillColor: root.waveSecondary
                             fillAlpha: 0.09
                             opacity: root.waveEnergy * kittyBounds.focusBoost * (0.72 + 0.28 * kittyBounds.glowPulse) * (0.7 + 0.3 * kittyBounds.lv)
                             lineWidth: 1.4
                         }
 
-                        // Primary luminous wave synced to song tempo & bass (GPU CurveRenderer)
+                        // Primary luminous wave synced to song tempo, bass & album accent (GPU CurveRenderer)
                         GlassWaveRibbon {
                             anchors.fill: parent
                             phase: root.phase
@@ -302,22 +321,22 @@ Item {
                             frequency: 8.8
                             amplitudePx: 15 * kittyBounds.ampScale
                             edgeTaperBase: 0.35
-                            strokeColor: Theme.withAlpha(Theme.accent, 0.54)
-                            fillColor: Theme.accent
-                            fillAlpha: 0.16
+                            strokeColor: Theme.withAlpha(root.waveAccent, 0.58)
+                            fillColor: root.waveAccent
+                            fillAlpha: 0.18
                             opacity: root.waveEnergy * kittyBounds.focusBoost * (0.72 + 0.28 * kittyBounds.glowPulse) * (0.65 + 0.35 * kittyBounds.bs)
                             lineWidth: 2
                         }
 
-                        // Subtle bright crest highlight (GPU CurveRenderer)
+                        // Subtle bright crest highlight driven by treble (GPU CurveRenderer)
                         GlassWaveRibbon {
                             anchors.fill: parent
                             phase: root.phase * 1.28 + 2.2
                             baseFraction: 0.75
                             frequency: 11.4
-                            amplitudePx: 10 * kittyBounds.ampScale
+                            amplitudePx: 10 * kittyBounds.harmAmpScale
                             edgeTaperBase: 0.35
-                            strokeColor: Theme.withAlpha(Theme.bright_foreground, 0.30)
+                            strokeColor: Theme.withAlpha(root.waveSecondary, 0.34)
                             fillColor: Theme.bright_foreground
                             fillAlpha: 0.05
                             opacity: root.waveEnergy * kittyBounds.focusBoost * (0.75 + 0.25 * kittyBounds.glowPulse)

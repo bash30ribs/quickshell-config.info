@@ -20,11 +20,27 @@ Item {
     property color detailColor: Theme.dark_background
     readonly property bool shouldAnimate: root.activeVisible && root.visible && !root.pausedTransition && (root.playing || root.energy > 0.01)
     readonly property bool liveHasSignal: !!(root.audioSync && root.audioSync.hasSignal)
-    readonly property real liveLevel: liveHasSignal ? root.audioSync.level : 0.30
-    readonly property real liveBass: liveHasSignal ? root.audioSync.bass : 0.25
+    readonly property bool liveTempoLocked: !!(root.audioSync && root.audioSync.tempoLocked)
+    readonly property real liveLevel: liveHasSignal ? root.audioSync.level : 0.14
+    readonly property real liveBass: liveHasSignal ? root.audioSync.bass : 0.10
+    readonly property real liveMid: liveHasSignal ? root.audioSync.mid : 0.10
+    readonly property real liveTreble: liveHasSignal ? root.audioSync.treble : 0.08
     readonly property real liveBeat: liveHasSignal ? root.audioSync.beat : 0
-    readonly property real liveSpeed: liveHasSignal ? root.audioSync.speed : 1.15
-    readonly property real waveBoost: 0.36 + 0.60 * root.liveLevel + 0.50 * root.liveBass + 0.36 * root.liveBeat
+    readonly property real liveSpeed: liveTempoLocked ? root.audioSync.speed : 1.05
+    readonly property real waveBoost: 0.34 + 0.56 * root.liveLevel + 0.52 * root.liveBass + 0.38 * root.liveBeat
+    readonly property real harmonicBoost: 0.30 + 0.54 * root.liveMid + 0.38 * root.liveTreble + 0.25 * root.liveBeat
+
+    Behavior on accentColor {
+        ColorAnimation {
+            duration: 360
+        }
+    }
+
+    Behavior on secondaryColor {
+        ColorAnimation {
+            duration: 360
+        }
+    }
     readonly property bool showHappyKitty: root.energy > 0.35
     readonly property real kittyUnit: {
         if (root.mode === "island")
@@ -77,7 +93,7 @@ Item {
             var dt = root._animAccum;
             root._animAccum = 0;
             // Exact beat-locked cadence: pi * bps advances phase*2 by 2*pi per confirmed beat
-            var rate = root.liveHasSignal ? (Math.PI * root.liveSpeed) : 2.1;
+            var rate = root.liveTempoLocked ? (Math.PI * root.liveSpeed) : 2.1;
             root.phase = (root.phase + dt * rate) % (Math.PI * 200);
         }
     }
@@ -91,7 +107,7 @@ Item {
         rightMargin: root.mode === "island" ? 4 : 14
         baseFraction: root.mode === "island" ? ((root.height - 7) / Math.max(1, root.height)) : 0.76
         frequency: root.mode === "island" ? 10.5 : 8.4
-        amplitudePx: (root.mode === "island" ? (0.9 + 3.4 * root.energy * root.waveBoost) : (0.5 + 2.6 * root.energy * root.waveBoost))
+        amplitudePx: (root.mode === "island" ? (0.9 + 3.6 * root.energy * root.harmonicBoost) : (0.5 + 2.6 * root.energy * root.harmonicBoost))
         strokeColor: Theme.withAlpha(root.secondaryColor, 0.58)
         fillColor: root.secondaryColor
         fillAlpha: root.mode === "island" ? 0.16 : 0.12

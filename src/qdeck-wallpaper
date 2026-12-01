@@ -123,6 +123,17 @@ print(json.dumps(items))
 "
 }
 
+notify_wallpaper_palette() {
+    local target_img="${1:-}"
+    local palette_script="${QS_CONFIG_PATH:-$HOME/.config/quickshell}/src/qdeck-wallpaper-palette.py"
+    if [[ -f "$palette_script" ]]; then
+        python3 "$palette_script" "$target_img" >/dev/null 2>&1 || true
+    fi
+    if command -v qs >/dev/null 2>&1; then
+        qs ipc call theme setWallpaper "$target_img" >/dev/null 2>&1 || qs ipc call theme reloadWallpaper >/dev/null 2>&1 || true
+    fi
+}
+
 switch_wallpaper() {
     local img="${1:-}"
     if [[ -z "$img" ]]; then
@@ -171,6 +182,7 @@ switch_wallpaper() {
         local trans_filter="${AWWW_TRANSITION_FILTER:-Mitchell}"
         if awww img --transition-type "$trans_type" --transition-duration "$trans_dur" --transition-fps "$trans_fps" --transition-bezier "$trans_bezier" --filter "$trans_filter" "$img" >/dev/null 2>&1 || \
            awww img "$img" >/dev/null 2>&1; then
+            notify_wallpaper_palette "$img"
             echo "Wallpaper changed to: $(basename "$img")"
             return 0
         fi
@@ -188,6 +200,7 @@ switch_wallpaper() {
         local trans_bezier="${AWWW_TRANSITION_BEZIER:-.25,1,.5,1}"
         if swww img "$img" --transition-type "$trans_type" --transition-duration "$trans_dur" --transition-fps "$trans_fps" --transition-bezier "$trans_bezier" >/dev/null 2>&1 || \
            swww img "$img" >/dev/null 2>&1; then
+            notify_wallpaper_palette "$img"
             echo "Wallpaper changed to: $(basename "$img")"
             return 0
         fi
@@ -197,6 +210,7 @@ switch_wallpaper() {
     if command -v hyprpaper >/dev/null 2>&1 && command -v hyprctl >/dev/null 2>&1; then
         hyprctl hyprpaper preload "$img" >/dev/null 2>&1 || true
         hyprctl hyprpaper wallpaper ",$img" >/dev/null 2>&1 || true
+        notify_wallpaper_palette "$img"
         echo "Wallpaper changed to: $(basename "$img")"
         return 0
     fi

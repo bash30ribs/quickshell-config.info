@@ -45,10 +45,17 @@ Item {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: function(event) {
                 var dy = Theme.wheelDeltaY(event);
-                if (dy > 0)
-                    Quickshell.execDetached(["qdeck", "volume", "up"]);
-                else if (dy < 0)
-                    Quickshell.execDetached(["qdeck", "volume", "down"]);
+                if (dy > 0) {
+                    if (audioPopup.open)
+                        root.service.setVolume(root.service.volume + 5);
+                    else
+                        Quickshell.execDetached(["qs", "ipc", "call", "osd", "outputVolume", "raise"]);
+                } else if (dy < 0) {
+                    if (audioPopup.open)
+                        root.service.setVolume(root.service.volume - 5);
+                    else
+                        Quickshell.execDetached(["qs", "ipc", "call", "osd", "outputVolume", "lower"]);
+                }
             }
         }
 
@@ -434,17 +441,18 @@ Item {
 
                             RowLayout {
                                 width: parent.width
+                                spacing: 8
 
-                                Row {
+                                RowLayout {
                                     spacing: 8
                                     Layout.fillWidth: true
 
                                     Text {
-                                        text: streamCard.streamMuted ? "󰝟" : ""
-                                        font.family: Icons.effectiveFont("󰝟")
+                                        text: streamCard.streamMuted ? "󰝟" : "󰕾"
+                                        font.family: Icons.effectiveFont(text)
                                         font.pixelSize: 14
-                                        color: streamCard.streamMuted ? Theme.red : Theme.foreground
-                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: streamCard.streamMuted ? Theme.red : Theme.accent
+                                        Layout.alignment: Qt.AlignVCenter
 
                                         MouseArea {
                                             anchors.fill: parent
@@ -461,7 +469,8 @@ Item {
                                         font.bold: true
                                         color: Theme.foreground
                                         elide: Text.ElideRight
-                                        anchors.verticalCenter: parent.verticalCenter
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
                                     }
 
                                 }
