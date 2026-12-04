@@ -90,6 +90,7 @@ Item {
 
     function cancelRequest() {
         var flow = polkitAgent ? polkitAgent.flow : null
+        passwordInput.focus = false
         passwordInput.text = ""
         submitted = false
         closing = true
@@ -235,7 +236,7 @@ Item {
 
         WlrLayershell.namespace: "quickshell-polkit"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.dialogVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: (root.dialogVisible && !root.closing) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
 
         Rectangle {
@@ -386,7 +387,7 @@ Item {
                                 color: root.errorFlash ? Theme.red : Theme.foreground
                                 cursorVisible: activeFocus && !root.submitted && !root.errorFlash
                                 readOnly: root.submitted || root.errorFlash
-                                enabled: root.dialogVisible
+                                enabled: root.dialogVisible && !root.closing
                                 onAccepted: root.submitResponse()
 
                                 Keys.onPressed: function(event) {

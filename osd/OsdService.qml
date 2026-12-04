@@ -87,6 +87,12 @@ Item {
         if (a === "mute-toggle" || a === "toggle-mute" || a === "mute" || a === "toggle") {
             return { type: "mute-toggle", step: 0 }
         }
+        if (a === "toggle-display" || a === "toggle-off" || a === "display-toggle" || a === "display-off") {
+            return { type: "toggle-display", step: 0 }
+        }
+        if (a === "cycle") {
+            return { type: "cycle", step: 0 }
+        }
 
         var step = defaultStep
         var isRaise = false
@@ -200,9 +206,8 @@ Item {
                 return
             }
 
-            var bNetPercent = Math.abs(bNetDelta)
-            var bSign = bNetDelta > 0 ? "%+" : "%-"
-            var bSetCmd = ["brightnessctl", "set", bNetPercent + bSign]
+            var bDeltaArg = (bNetDelta > 0 ? "+" : "-") + Math.abs(bNetDelta)
+            var bSetCmd = ["qdeck-brightness", "--no-osd", "--quiet", "--delta", bDeltaArg]
 
             executeTask({
                 domain: "brightness",
@@ -212,9 +217,21 @@ Item {
             return
         }
 
-        // Single actions: mute-toggle
+        // Single actions: mute-toggle / display-toggle / cycle
         var singleTask = taskQueue.shift()
-        if (singleTask.domain === "volume" && singleTask.action === "mute-toggle") {
+        if (singleTask.domain === "brightness" && singleTask.action === "toggle-display") {
+            executeTask({
+                domain: "brightness",
+                setCommand: ["qdeck-brightness", "--no-osd", "--quiet", "--toggle-display"],
+                getCommand: ["brightnessctl", "-m"]
+            })
+        } else if (singleTask.domain === "brightness" && singleTask.action === "cycle") {
+            executeTask({
+                domain: "brightness",
+                setCommand: ["qdeck-brightness", "--no-osd", "--quiet", "--cycle"],
+                getCommand: ["brightnessctl", "-m"]
+            })
+        } else if (singleTask.domain === "volume" && singleTask.action === "mute-toggle") {
             executeTask({
                 domain: "volume",
                 setCommand: ["wpctl", "--no-osd", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],

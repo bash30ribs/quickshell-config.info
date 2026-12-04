@@ -80,6 +80,7 @@ Item {
         keyboardFocus: root.showPasswordInput ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         onOpenChanged: {
             if (!open) {
+                pwInput.focus = false;
                 root.showPasswordInput = false;
                 pwInput.text = "";
             }
@@ -622,6 +623,7 @@ Item {
                                     selectionColor: Theme.selection
                                     selectedTextColor: Theme.bright_foreground
                                     cursorVisible: activeFocus
+                                    enabled: root.showPasswordInput && netPopup.open
                                     activeFocusOnPress: true
                                     clip: true
                                     onAccepted: joinBtn.join()

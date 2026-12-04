@@ -334,6 +334,12 @@ PanelWindow {
     }
     visible: root.isVisibleSurface
     color: "transparent"
+    onIsOpenChanged: {
+        if (!root.isOpen) {
+            searchInput.focus = false;
+            noteInput.focus = false;
+        }
+    }
     implicitWidth: Appearance.barIsVertical ? (Appearance.clipboardWidth + 28) : Appearance.clipboardWidth
     implicitHeight: Appearance.barIsVertical ? Appearance.clipboardHeight : (Appearance.clipboardHeight + 28)
     WlrLayershell.namespace: "quickshell-clipbar"
@@ -1086,6 +1092,7 @@ PanelWindow {
                                     selectionColor: Theme.selection
                                     selectedTextColor: Theme.bright_foreground
                                     clip: true
+                                    enabled: root.isOpen && (root.stage === 2 || root.stage === 3) && root.searchOpen
                                     onTextChanged: {
                                         root.searchQuery = text;
                                         root.touchActivity();
@@ -1380,6 +1387,7 @@ PanelWindow {
                                 color: Theme.bright_foreground
                                 selectionColor: Theme.selection
                                 clip: true
+                                enabled: root.isOpen && root.stage === 2 && root.newNoteOpen
                                 Keys.onReturnPressed: root.submitNewNote()
                                 Keys.onEscapePressed: root.toggleNewNote()
                             }

@@ -30,7 +30,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     onVisibleChanged: {
-        if (visible)
+        if (visible && root.isOpen)
             keyHandler.forceActiveFocus();
 
     }

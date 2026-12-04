@@ -348,7 +348,8 @@ PanelWindow {
                             selectionColor: Theme.selection
                             selectedTextColor: Theme.bright_foreground
                             clip: true
-                            focus: true
+                            enabled: root.isOpen
+                            focus: false
                             onTextChanged: {
                                 root.filterApps();
                                 listView.currentIndex = 0;
@@ -395,6 +396,22 @@ PanelWindow {
                                     event.accepted = true;
                                 }
                             }
+
+                            Connections {
+                                function onIsOpenChanged() {
+                                    if (root.isOpen)
+                                        Qt.callLater(function() {
+                                            if (root.isOpen)
+                                                searchInput.forceActiveFocus();
+
+                                        });
+                                    else
+                                        searchInput.focus = false;
+                                }
+
+                                target: root
+                            }
+
                         }
 
                     }
