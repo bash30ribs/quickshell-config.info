@@ -98,22 +98,22 @@ Item {
         var isRaise = false
         var isLower = false
 
-        if (a === "raise-fine" || a === "raise 1" || a === "raise-1" || a === "+1" || a === "+1%") {
+        if (a === "raise-fine" || a === "raise 1" || a === "raise-1" || a === "+1" || a === "+1%" || a === "up-fine") {
             isRaise = true
             step = 1
-        } else if (a === "lower-fine" || a === "lower 1" || a === "lower-1" || a === "-1" || a === "-1%") {
+        } else if (a === "lower-fine" || a === "lower 1" || a === "lower-1" || a === "-1" || a === "-1%" || a === "down-fine") {
             isLower = true
             step = 1
-        } else if (a.startsWith("raise") || a.startsWith("+")) {
+        } else if (a.startsWith("raise") || a.startsWith("up") || a.startsWith("+")) {
             isRaise = true
-            var m = a.match(/(?:raise|\+)\s*(\d+)/)
+            var m = a.match(/(?:raise|up|\+)\s*(\d+)/)
             if (m) {
                 var val = parseInt(m[1], 10)
                 if (val > 0) step = val
             }
-        } else if (a.startsWith("lower") || a.startsWith("-")) {
+        } else if (a.startsWith("lower") || a.startsWith("down") || a.startsWith("-")) {
             isLower = true
-            var m2 = a.match(/(?:lower|\-)\s*(\d+)/)
+            var m2 = a.match(/(?:lower|down|\-)\s*(\d+)/)
             if (m2) {
                 var val2 = parseInt(m2[1], 10)
                 if (val2 > 0) step = val2

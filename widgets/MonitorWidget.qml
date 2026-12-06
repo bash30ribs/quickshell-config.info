@@ -217,7 +217,7 @@ Item {
 
                         function updateFromPos(mouseX) {
                             root.service.inhibitOsd(2000);
-                            var pct = Math.max(1, Math.min(100, Math.round((mouseX / brightSliderItem.width) * 100)));
+                            var pct = Math.max(0, Math.min(100, Math.round((mouseX / brightSliderItem.width) * 100)));
                             root.service.setBrightness(pct);
                         }
 

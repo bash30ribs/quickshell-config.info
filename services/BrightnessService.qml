@@ -164,7 +164,7 @@ QtObject {
 
     function setBrightness(percent) {
         root.inhibitOsd(2000);
-        var clamped = Math.max(1, Math.min(100, Math.round(percent)));
+        var clamped = Math.max(0, Math.min(100, Math.round(percent)));
         root.brightness = clamped;
         root.brightnessName = calculateBrightnessName(clamped);
         Quickshell.execDetached(["qdeck-brightness", "--no-osd", "--monitor", root.activeMonitorName, clamped + "%"]);
