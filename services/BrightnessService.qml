@@ -42,34 +42,7 @@ QtObject {
     property int _lastReportedHz: 0
     property bool _rateInitialized: false
     property Timer initRateTimer
-
-    initRateTimer: Timer {
-        id: initRateTimer
-
-        interval: 1800
-        running: true
-        onTriggered: {
-            root._lastReportedHz = root.currentRefreshRate;
-            root._lastReportedMode = root.currentModeStr;
-            root._rateInitialized = true;
-        }
-    }
-
     property Connections hyprConn
-
-    hyprConn: Connections {
-        function onRawEvent(event) {
-            var evName = String(event.name || "");
-            if (evName === "monitoradded" || evName === "monitoraddedv2" || evName === "monitorremoved" || evName === "focusedmon" || evName === "focusedmonv2" || evName === "configreloaded") {
-                Hyprland.refreshMonitors();
-                root.refresh();
-            }
-        }
-
-        target: Hyprland
-        ignoreUnknownSignals: true
-    }
-
     readonly property var displays: {
         var list = Hyprland.monitors ? Hyprland.monitors.values : [];
         var res = [];
@@ -96,121 +69,15 @@ QtObject {
     property bool timerSuppressed: false
     readonly property bool suppressOsd: menuOpen || timerSuppressed
     property Timer osdInhibitTimer
-
-    osdInhibitTimer: Timer {
-        id: osdInhibitTimer
-
-        interval: 2000
-        repeat: false
-        onTriggered: root.timerSuppressed = false
-    }
-
     property int _pendingHz: 0
     property string _pendingMode: ""
     property string _pendingMonName: ""
     property Timer refreshRateTimer
-
-    refreshRateTimer: Timer {
-        interval: 350
-        repeat: false
-        onTriggered: {
-            Hyprland.refreshMonitors();
-            root.refresh();
-            if (root._pendingHz > 0) {
-                root.refreshRateChanged(root._pendingHz, root._pendingMode, root._pendingMonName);
-                root._pendingHz = 0;
-            }
-        }
-    }
-
     property Timer refreshDelayTimer
-
-    refreshDelayTimer: Timer {
-        interval: 400
-        repeat: false
-        onTriggered: root.refresh()
-    }
-
     property Process stateProc
-
-    stateProc: Process {
-        id: stateProc
-
-        command: ["qdeck-monitor-state"]
-
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                var lines = String(text || "").split("\n");
-                if (lines.length > 0) {
-                    var bStr = String(lines[0] || "").trim();
-                    if (bStr !== "" && bStr !== "unavailable") {
-                        var b = parseInt(bStr, 10);
-                        if (!isNaN(b)) {
-                            root.brightness = Math.max(1, Math.min(100, b));
-                            root.brightnessName = root.calculateBrightnessName(root.brightness);
-                        }
-                    }
-                }
-                if (lines.length > 5 && lines[5].trim() !== "") {
-                    root.focusedMonitor = lines[5].trim();
-                    root.deviceName = root.focusedMonitor;
-                }
-                if (lines.length > 6 && lines[6].trim() !== "") {
-                    var sc = lines[6].trim();
-                    root.scale = sc;
-                }
-            }
-        }
-
-    }
-
     property Process textSizeProc
-
-    textSizeProc: Process {
-        id: textSizeProc
-
-        command: ["qdeck-display-text-size"]
-
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                var out = String(text || "");
-                var match = out.match(/text size:\s*(\d+)\s*px/i);
-                if (match && match[1]) {
-                    var s = parseInt(match[1], 10);
-                    if (!isNaN(s)) {
-                        root.textSize = s;
-                        Theme.baseTextSize = s;
-                    }
-                }
-            }
-        }
-
-    }
-
     // Real-time instant hardware backlight event listener via kernel udev
     property Process backlightWatchProc
-
-    backlightWatchProc: Process {
-        id: backlightWatchProc
-
-        command: ["qdeck-backlight-monitor"]
-        running: true
-
-        stdout: SplitParser {
-            onRead: function(line) {
-                var pct = parseInt(line.trim(), 10);
-                if (!isNaN(pct)) {
-                    var clamped = Math.max(1, Math.min(100, pct));
-                    root.brightness = clamped;
-                    root.brightnessName = root.calculateBrightnessName(clamped);
-                    root.brightnessAdjusted(clamped);
-                }
-            }
-        }
-
-    }
 
     signal brightnessAdjusted(int value)
     signal refreshRateChanged(int hz, string mode, string monitorName)
@@ -389,4 +256,131 @@ QtObject {
 
     onCurrentModeStrChanged: checkModeChange()
     Component.onCompleted: root.refresh()
+
+    initRateTimer: Timer {
+        id: initRateTimer
+
+        interval: 1800
+        running: true
+        onTriggered: {
+            root._lastReportedHz = root.currentRefreshRate;
+            root._lastReportedMode = root.currentModeStr;
+            root._rateInitialized = true;
+        }
+    }
+
+    hyprConn: Connections {
+        function onRawEvent(event) {
+            var evName = String(event.name || "");
+            if (evName === "monitoradded" || evName === "monitoraddedv2" || evName === "monitorremoved" || evName === "focusedmon" || evName === "focusedmonv2" || evName === "configreloaded") {
+                Hyprland.refreshMonitors();
+                root.refresh();
+            }
+        }
+
+        target: Hyprland
+        ignoreUnknownSignals: true
+    }
+
+    osdInhibitTimer: Timer {
+        id: osdInhibitTimer
+
+        interval: 2000
+        repeat: false
+        onTriggered: root.timerSuppressed = false
+    }
+
+    refreshRateTimer: Timer {
+        interval: 350
+        repeat: false
+        onTriggered: {
+            Hyprland.refreshMonitors();
+            root.refresh();
+            if (root._pendingHz > 0) {
+                root.refreshRateChanged(root._pendingHz, root._pendingMode, root._pendingMonName);
+                root._pendingHz = 0;
+            }
+        }
+    }
+
+    refreshDelayTimer: Timer {
+        interval: 400
+        repeat: false
+        onTriggered: root.refresh()
+    }
+
+    stateProc: Process {
+        id: stateProc
+
+        command: ["qdeck-monitor-state"]
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var lines = String(text || "").split("\n");
+                if (lines.length > 0) {
+                    var bStr = String(lines[0] || "").trim();
+                    if (bStr !== "" && bStr !== "unavailable") {
+                        var b = parseInt(bStr, 10);
+                        if (!isNaN(b)) {
+                            root.brightness = Math.max(0, Math.min(100, b));
+                            root.brightnessName = root.calculateBrightnessName(root.brightness);
+                        }
+                    }
+                }
+                if (lines.length > 5 && lines[5].trim() !== "") {
+                    root.focusedMonitor = lines[5].trim();
+                    root.deviceName = root.focusedMonitor;
+                }
+                if (lines.length > 6 && lines[6].trim() !== "") {
+                    var sc = lines[6].trim();
+                    root.scale = sc;
+                }
+            }
+        }
+
+    }
+
+    textSizeProc: Process {
+        id: textSizeProc
+
+        command: ["qdeck-display-text-size"]
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                var out = String(text || "");
+                var match = out.match(/text size:\s*(\d+)\s*px/i);
+                if (match && match[1]) {
+                    var s = parseInt(match[1], 10);
+                    if (!isNaN(s)) {
+                        root.textSize = s;
+                        Theme.baseTextSize = s;
+                    }
+                }
+            }
+        }
+
+    }
+
+    backlightWatchProc: Process {
+        id: backlightWatchProc
+
+        command: ["qdeck-backlight-monitor"]
+        running: true
+
+        stdout: SplitParser {
+            onRead: function(line) {
+                var pct = parseInt(line.trim(), 10);
+                if (!isNaN(pct)) {
+                    var clamped = Math.max(0, Math.min(100, pct));
+                    root.brightness = clamped;
+                    root.brightnessName = root.calculateBrightnessName(clamped);
+                    root.brightnessAdjusted(clamped);
+                }
+            }
+        }
+
+    }
+
 }

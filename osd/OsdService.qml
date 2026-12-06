@@ -212,7 +212,7 @@ Item {
             executeTask({
                 domain: "brightness",
                 setCommand: bSetCmd,
-                getCommand: ["brightnessctl", "-m"]
+                getCommand: ["brightnessctl", "-c", "backlight", "-m"]
             })
             return
         }
@@ -223,13 +223,13 @@ Item {
             executeTask({
                 domain: "brightness",
                 setCommand: ["qdeck-brightness", "--no-osd", "--quiet", "--toggle-display"],
-                getCommand: ["brightnessctl", "-m"]
+                getCommand: ["brightnessctl", "-c", "backlight", "-m"]
             })
         } else if (singleTask.domain === "brightness" && singleTask.action === "cycle") {
             executeTask({
                 domain: "brightness",
                 setCommand: ["qdeck-brightness", "--no-osd", "--quiet", "--cycle"],
-                getCommand: ["brightnessctl", "-m"]
+                getCommand: ["brightnessctl", "-c", "backlight", "-m"]
             })
         } else if (singleTask.domain === "volume" && singleTask.action === "mute-toggle") {
             executeTask({
