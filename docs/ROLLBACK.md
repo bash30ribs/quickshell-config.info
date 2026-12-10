@@ -4,6 +4,134 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-10 (Update 2) — Remove `hyprpm` From Autostart & Calibrate HyprGlass to Apple Liquid Glass
+
+### Changes Made
+1. **`~/.config/hypr/modules/autostart.lua`**
+   - Removed `hl.exec_cmd("hyprpm reload")` completely so `hyprpm` is only loaded manually when requested.
+   - **After:**
+     ```lua
+     -------------------
+     ---- AUTOSTART ----
+     -------------------
+
+     hl.on("hyprland.start", function()
+     	hl.exec_cmd("awww-daemon")
+     	hl.exec_cmd("qdeck")
+     end)
+     ```
+
+2. **`~/.config/hypr/modules/hyprglass.lua`**
+   - Replaced out-of-range values in `terminal_glass` (`edge_thickness = 5.035`, `lens_distortion = 6.10`, `refraction_strength = 5.15`, `blur_strength = 8.0`, `blur_iterations = 9`) and tuned `terminal_glass`, `quickshell_glass`, `quickshell_bar_glass`, and global `hg.config(...)` to Apple Liquid Glass optical settings supported by `hyprnux/hyprglass`:
+     - Clear crystalline blur (`blur_strength = 1.8`–`2.0`, `blur_iterations = 4`, `blur_fold = true`).
+     - Perimeter refraction & subtle chromatic dispersion (`edge_thickness = 0.035`–`0.045`, `refraction_strength = 0.45`–`0.65`, `refraction_flow = 0.30`–`0.35`, `refraction_spread = 0.20`–`0.25`, `lens_distortion = 0.12`–`0.18`, `chromatic_aberration = 0.10`–`0.14`).
+     - Directional inner chamfer & top-left specular highlight (`bevel_strength`, `bevel_size`, `bevel_angle = -35.0`, `bevel_tint`, `bevel_shadow`, `specular_strength`, `specular_angle = -30.0`, `fresnel_strength`, `fresnel_reflection`, `fresnel_tint`).
+     - Adaptive dark/light vibrancy (`vibrancy`, `vibrancy_darkness`, `adaptive_dim`, `adaptive_boost`).
+   - **Before (`lines 57–136`):**
+     ```lua
+		-- 1. Terminal Preset: Authentic glass with subtle chromatic aberration & edge refraction
+		hg.preset("terminal_glass", {
+			glass_opacity = 0.45,
+			blur_strength = 8.0,
+			blur_iterations = 9,
+			chromatic_aberration = 0.20,
+			fresnel_strength = 0.35,
+			edge_thickness = 5.035,
+			lens_distortion = 6.10,
+			refraction_strength = 5.15,
+			dark = {
+				brightness = 0.90,
+				contrast = 1.05,
+				saturation = 0.90,
+				adaptive_dim = 0.18,
+			},
+			light = {
+				brightness = 1.08,
+				contrast = 1.02,
+				saturation = 0.95,
+			},
+		})
+
+		-- 2. Popups & Drawer Preset: Engineered for popups, clipboard drawer, and cards
+		hg.preset("quickshell_glass", {
+			glass_opacity = 0.50,
+			blur_strength = 2.4,
+			blur_iterations = 3,
+			refraction_strength = 0.05,
+			chromatic_aberration = 0.05,
+			lens_distortion = 0.0,
+			fresnel_strength = 0.25,
+			edge_thickness = 0.02,
+			dark = {
+				brightness = 0.88,
+				contrast = 1.08,
+				saturation = 0.92,
+			},
+			light = {
+				brightness = 1.08,
+				contrast = 1.02,
+				saturation = 0.95,
+			},
+		})
+
+		-- 3. Bar Preset: For compact 30px capsule geometry (zero distortion for razor-sharp metrics)
+		hg.preset("quickshell_bar_glass", {
+			glass_opacity = 0.60,
+			blur_strength = 2.4,
+			blur_iterations = 3,
+			refraction_strength = 0.0,
+			chromatic_aberration = 0.0,
+			lens_distortion = 0.0,
+			fresnel_strength = 0.15,
+			edge_thickness = 0.015,
+			dark = {
+				brightness = 0.88,
+				contrast = 1.05,
+				saturation = 0.90,
+			},
+			light = {
+				brightness = 1.08,
+				contrast = 1.02,
+				saturation = 0.95,
+			},
+		})
+
+		-- Global Configuration
+		hg.config({
+			enabled = true,
+			default_theme = "dark",
+			default_preset = "terminal_glass",
+			layers = {
+				enabled = true,
+				live_resample = false,
+				mask_mode = "auto",
+				mask_threshold = 0.05,
+				mask_feather = 0.15,
+			},
+		})
+     ```
+
+### Rollback Commands
+To restore `hyprpm reload -n` in `autostart.lua`:
+
+```bash
+cat <<'EOF' > "$HOME/.config/hypr/modules/autostart.lua"
+-------------------
+---- AUTOSTART ----
+-------------------
+
+hl.on("hyprland.start", function()
+	hl.exec_cmd("hyprpm reload -n")
+	hl.exec_cmd("awww-daemon")
+	hl.exec_cmd("qdeck")
+end)
+EOF
+```
+
+To revert `hyprglass.lua`, replace lines 57–196 with the **Before** block recorded above and run `hyprctl reload`.
+
+---
+
 ## 2026-12-10 — Remove Duplicate `hyprpm reload -n` & Startup Plugin Notification
 
 ### Problem
