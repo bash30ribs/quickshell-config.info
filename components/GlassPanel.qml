@@ -107,36 +107,37 @@ Item {
                     return Theme.withAlpha(root.accentTint, 0.65);
 
                 if (root.isHovered)
-                    return Theme.withAlpha(root.accentTint, Appearance.hyprglassEnabled ? 0.34 : 0.38);
+                    return Theme.withAlpha(root.accentTint, Appearance.hyprglassEnabled ? 0.42 : 0.38);
 
-                return Qt.tint(Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.14 : 0.18), Theme.withAlpha(root.accentTint, 0.18));
+                return Qt.tint(Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.24 : 0.18), Theme.withAlpha(root.accentTint, 0.12));
             }
 
             Gradient {
                 id: liquidGradient
 
-                // Dynamic clarity scaling harmonized with Kitty (0.35 reference)
+                // Keep alpha safely above HyprGlass mask_threshold (0.04) so contour tracing
+                // wraps every island/bubble while leaving the center crystal clear.
                 readonly property bool useHyprglass: Appearance.hyprglassEnabled
                 readonly property real clarityFactor: Math.max(0.6, Math.min(1.4, 1 - (root.clarity - 0.75) * 0.8))
-                readonly property real baseAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.18 : (root.mode === "liquid" ? 0.24 : 0.3)) : (root.mode === "clear" ? 0.32 : (root.mode === "liquid" ? 0.4 : 0.48))
-                readonly property real midAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.22 : (root.mode === "liquid" ? 0.28 : 0.34)) : (root.mode === "clear" ? 0.38 : (root.mode === "liquid" ? 0.46 : 0.54))
-                readonly property real bodyAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.25 : (root.mode === "liquid" ? 0.32 : 0.38)) : (root.mode === "clear" ? 0.44 : (root.mode === "liquid" ? 0.52 : 0.6))
-                readonly property real deepAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.28 : (root.mode === "liquid" ? 0.35 : 0.42)) : (root.mode === "clear" ? 0.5 : (root.mode === "liquid" ? 0.58 : 0.68))
+                readonly property real baseAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.06 : (root.mode === "liquid" ? 0.09 : 0.16)) : (root.mode === "clear" ? 0.32 : (root.mode === "liquid" ? 0.4 : 0.48))
+                readonly property real midAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.07 : (root.mode === "liquid" ? 0.1 : 0.19)) : (root.mode === "clear" ? 0.38 : (root.mode === "liquid" ? 0.46 : 0.54))
+                readonly property real bodyAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.08 : (root.mode === "liquid" ? 0.11 : 0.22)) : (root.mode === "clear" ? 0.44 : (root.mode === "liquid" ? 0.52 : 0.6))
+                readonly property real deepAlpha: liquidGradient.useHyprglass ? (root.mode === "clear" ? 0.1 : (root.mode === "liquid" ? 0.13 : 0.25)) : (root.mode === "clear" ? 0.5 : (root.mode === "liquid" ? 0.58 : 0.68))
 
                 // Position 0.0: High-clarity crystalline specular crest
                 GradientStop {
                     position: 0
                     color: {
-                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.08, 0.09, 0.12, liquidGradient.baseAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.06, 0.07, 0.1, liquidGradient.baseAlpha);
+                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.14, 0.16, 0.2, liquidGradient.baseAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.06, 0.07, 0.1, liquidGradient.baseAlpha);
                         if (root.active)
                             c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.14));
                         else if (root.isHovered)
                             c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.08));
                         else
-                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.045));
-                        var sheen = (root.mode === "liquid" || root.mode === "clear") ? (0.05 * root.specularIntensity) : 0.03;
+                            c = Qt.tint(c, Theme.withAlpha(root.accentTint, 0.035));
+                        var sheen = (root.mode === "liquid" || root.mode === "clear") ? (0.08 * root.specularIntensity) : 0.04;
                         if (root.isHovered)
-                            sheen += 0.03;
+                            sheen += 0.04;
 
                         return Qt.tint(c, Qt.rgba(1, 1, 1, sheen));
                     }
@@ -146,9 +147,8 @@ Item {
                 GradientStop {
                     position: 0.18
                     color: {
-                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.07, 0.08, 0.11, liquidGradient.midAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.05, 0.06, 0.08, liquidGradient.midAlpha);
-                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.11 : 0.035));
-
+                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.11, 0.13, 0.17, liquidGradient.midAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.05, 0.06, 0.08, liquidGradient.midAlpha);
+                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.1 : 0.025));
                         return c;
                     }
                 }
@@ -157,20 +157,18 @@ Item {
                 GradientStop {
                     position: 0.55
                     color: {
-                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.06, 0.07, 0.1, liquidGradient.bodyAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.04, 0.05, 0.07, liquidGradient.bodyAlpha);
-                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.08 : 0.025));
-
+                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.09, 0.11, 0.15, liquidGradient.bodyAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.04, 0.05, 0.07, liquidGradient.bodyAlpha);
+                        c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.07 : 0.02));
                         return c;
                     }
                 }
 
-                // Position 1.0: Deep ambient ground base
+                // Position 1.0: Luminous lower bounce base
                 GradientStop {
                     position: 1
                     color: {
-                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.05, 0.06, 0.09, liquidGradient.deepAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.03, 0.04, 0.06, liquidGradient.deepAlpha);
+                        var c = liquidGradient.useHyprglass ? Qt.rgba(0.1, 0.12, 0.16, liquidGradient.deepAlpha * liquidGradient.clarityFactor) : Qt.rgba(0.03, 0.04, 0.06, liquidGradient.deepAlpha);
                         c = Qt.tint(c, Theme.withAlpha(root.accentTint, root.active ? 0.06 : 0.02));
-
                         return c;
                     }
                 }

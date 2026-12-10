@@ -4,6 +4,23 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-10 (Update 3) — Natural Apple Liquid Glass Bubble Optics (`hyprglass.lua` + QuickShell)
+
+### Changes Made
+1. **`~/.config/hypr/modules/hyprglass.lua`**
+   - Activated HyprGlass's 3D convex lens shader (`HYPRGLASS_FEATURE_LENS_EDGE` via `edge_height = 8.5`–`16.0`, `edge_thickness_px = 10.0`–`20.0`), perimeter scene reflection (`fresnel_reflection = 0.55`–`0.65`), Snell's-law refraction + chromatic dispersion (`refraction_strength = 0.72`–`0.90`, `lens_distortion = 0.16`–`0.28`, `chromatic_aberration = 0.24`–`0.35`), and crystal-clear low blur (`blur_strength = 0.55`–`0.65`, `blur_iterations = 2`, `glass_opacity = 0.96`).
+   - Enabled live backdrop resampling (`windows: live_resample = true, live_resample_fps = 120`; `layers: live_resample = true, force_live_resample = true, live_resample_fps = 120, manage_blur = true`) and traced alpha contour outlines (`mask_mode = "contour"`, `mask_threshold = 0.04`).
+   - Removed the `quickshell-bar` exclusion and mapped `quickshell-bar` to `quickshell_bar_glass` (`mask_mode = "contour"`) so bar islands and sliding capsules render real live edge refraction.
+2. **`~/.config/quickshell/components/GlassPanel.qml`, `components/GlassSelectionPill.qml`, `theme/Theme.qml`**
+   - Lightened `GlassPanel.qml`'s dark overlay fill when `Appearance.hyprglassEnabled` is active (`0.06`–`0.13` clear/liquid alpha above `mask_threshold = 0.04`) and softened `Theme.qml` `glassWidgetBg` (`0.07` luminous white tint) so live HyprGlass refraction shines clearly inside each bubble.
+   - Updated `GlassSelectionPill.qml` to a luminous optical glass capsule with top specular arc and lower bounce rim.
+
+### Rollback Commands
+- QuickShell files: `git -C ~/.config/quickshell checkout 808a883 -- components/GlassPanel.qml components/GlassSelectionPill.qml theme/Theme.qml`
+- `hyprglass.lua`: restore the Update 2 `hyprglass.lua` block and run `hyprctl reload`.
+
+---
+
 ## 2026-12-10 (Update 2) — Remove `hyprpm` From Autostart & Calibrate HyprGlass to Apple Liquid Glass
 
 ### Changes Made

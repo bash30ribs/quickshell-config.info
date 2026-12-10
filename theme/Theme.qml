@@ -78,15 +78,15 @@ QtObject {
     // ─────────────────────────────────────────────────────────────────────────
     // Glassmorphism & Frosted Glass Tokens (Apple-grade Smoked Liquid Glass)
     // ─────────────────────────────────────────────────────────────────────────
-    readonly property real glassOpacity: Appearance.hyprglassEnabled ? 0.45 : 0.85
-    readonly property real glassPillOpacity: Appearance.hyprglassEnabled ? 0.18 : 0.35
-    readonly property color glassBorder: Qt.rgba(1, 1, 1, 0.16)
-    readonly property color glassBorderLight: Qt.rgba(1, 1, 1, 0.28)
-    readonly property color glassSpecular: Qt.rgba(1, 1, 1, 0.5)
-    readonly property color glassInnerSheen: Qt.rgba(1, 1, 1, 0.1)
-    readonly property color glassBounce: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color glassWidgetBg: Qt.rgba(0, 0, 0, Appearance.hyprglassEnabled ? 0.28 : 0.5)
-    readonly property color glassWidgetBorder: Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.12 : 0.16)
+    readonly property real glassOpacity: Appearance.hyprglassEnabled ? 0.18 : 0.85
+    readonly property real glassPillOpacity: Appearance.hyprglassEnabled ? 0.12 : 0.35
+    readonly property color glassBorder: Qt.rgba(1, 1, 1, 0.22)
+    readonly property color glassBorderLight: Qt.rgba(1, 1, 1, 0.34)
+    readonly property color glassSpecular: Qt.rgba(1, 1, 1, 0.55)
+    readonly property color glassInnerSheen: Qt.rgba(1, 1, 1, 0.12)
+    readonly property color glassBounce: Qt.rgba(1, 1, 1, 0.08)
+    readonly property color glassWidgetBg: Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.07 : 0.12)
+    readonly property color glassWidgetBorder: Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.16 : 0.18)
     readonly property color glassHover: root.withAlpha(root.accent, 0.14)
     readonly property color glassHoverBorder: root.withAlpha(root.accent, 0.42)
     readonly property color glassActive: root.withAlpha(root.accent, 0.24)
@@ -306,9 +306,9 @@ QtObject {
             if (target.length > 0 && wallpaperPaletteFile && wallpaperPaletteFile.text()) {
                 try {
                     var parsed = JSON.parse(wallpaperPaletteFile.text());
-                    if (parsed && parsed.accent && parsed.wallpaper && (parsed.wallpaper === target || target.endsWith("/" + parsed.wallpaper.split("/").pop()))) {
+                    if (parsed && parsed.accent && parsed.wallpaper && (parsed.wallpaper === target || target.endsWith("/" + parsed.wallpaper.split("/").pop())))
                         root.applyPalette(parsed);
-                    }
+
                 } catch (e) {
                 }
             }
