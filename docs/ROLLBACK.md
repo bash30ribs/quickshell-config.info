@@ -4,6 +4,102 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-11 (Update 2) — Crisp Optical Studio Glass (`hyprglass.lua`, `looknfeel.lua`, `kitty.conf`)
+
+### Changes Made
+1. **`~/.config/hypr/modules/hyprglass.lua`**
+   - Replaced the 5-slider builder (`GLASS = { frost = 0.30, bubble = 0.60, rim_shine = 0.78, prism = 0.35, smoke = 0.32 }`) with explicit Crisp Optical Studio Glass presets:
+     - `terminal_glass`: flat center (`refraction_spread = 0.0`, `lens_distortion = 0.04`), narrow machined lens rim (`edge_thickness_px = 14.0`, `edge_height = 24.0`, `bevel_size = 3.0`, `bevel_angle = 315.0`, `bevel_shadow = 0.38`), occlusion frost (`frost = 0.85`, `frost_blur = 2.2`), active edge glow (`focus_light = 0.68`, `focus_light_color = 0xf2f7ffcc`), and dark adaptive toning (`tint_color = 0x0a0d1452`, `vibrancy_darkness = 0.35`, `adaptive_dim = 0.34`).
+     - `quickshell_glass`: denser frosted popup/launcher preset (`blur_strength = 0.85`, `blur_iterations = 3`, `noise_strength = 0.01`, `bevel_size = 3.2`).
+     - `quickshell_bar_glass`: tight capsule bar/OSD preset (`blur_strength = 0.65`, `edge_thickness_px = 10.0`, `edge_height = 16.0`, `bevel_size = 2.2`).
+     - Excluded `"kitty-wave-bg"` (`widgets/KittyWaveOverlay.qml`) alongside wallpaper daemons so the wave layer does not double-refract behind Kitty.
+   - **Before (`~/.config/hypr/modules/hyprglass.lua`, full previous 5-slider config):**
+     ```lua
+     local HYPRGLASS_ENABLED = true
+
+     local GLASS = {
+     	frost     = 0.30,
+     	bubble    = 0.60,
+     	rim_shine = 0.78,
+     	prism     = 0.35,
+     	smoke     = 0.32,
+     }
+
+     local function resolve_hyprglass_state(val)
+     	if type(val) == "boolean" then
+     		return val
+     	elseif type(val) == "string" then
+     		local s = val:lower():gsub("%s+", "")
+     		return (s == "true" or s == "yes" or s == "on" or s == "1")
+     	elseif type(val) == "number" then
+     		return val ~= 0
+     	end
+     	return true
+     end
+
+     local function lerp(a, b, t)
+     	t = math.max(0.0, math.min(1.0, t))
+     	return a + (b - a) * t
+     end
+
+     local function build_preset(edge_scale, blur_boost)
+     	return {
+     		glass_opacity        = lerp(0.88, 0.97, GLASS.smoke),
+     		blur_strength        = lerp(0.06, 0.72, GLASS.frost) + (blur_boost or 0.0),
+     		blur_iterations      = (GLASS.frost > 0.18) and 2 or 1,
+     		refraction_strength  = lerp(0.58, 1.32, GLASS.bubble) * (0.75 + 0.25 * edge_scale),
+     		lens_distortion      = lerp(0.08, 0.36, GLASS.bubble) * edge_scale,
+     		edge_thickness       = lerp(0.028, 0.058, GLASS.bubble) * (0.78 + 0.22 * edge_scale),
+     		edge_thickness_px    = lerp(12.0, 28.0, GLASS.bubble) * edge_scale,
+     		edge_height          = lerp(9.0, 24.0, GLASS.bubble) * edge_scale,
+     		chromatic_aberration = lerp(0.08, 0.68, GLASS.prism) * (0.80 + 0.20 * edge_scale),
+     		fresnel_strength     = lerp(0.45, 0.95, GLASS.rim_shine),
+     		fresnel_reflection   = lerp(0.42, 0.92, GLASS.rim_shine),
+     		fresnel_tint         = lerp(0.25, 0.48, GLASS.rim_shine),
+     		bevel_strength       = lerp(0.42, 0.92, GLASS.rim_shine),
+     		bevel_size           = lerp(1.3, 2.8, GLASS.rim_shine) * (0.70 + 0.30 * edge_scale),
+     		bevel_angle          = 325.0,
+     		bevel_tint           = lerp(0.28, 0.52, GLASS.rim_shine),
+     		bevel_shadow         = lerp(0.12, 0.30, GLASS.rim_shine),
+     		specular_strength    = lerp(0.62, 1.18, GLASS.rim_shine),
+     		specular_angle       = 330.0,
+     		noise_strength       = 0.0,
+     		dark = {
+     			brightness        = lerp(1.02, 0.80, GLASS.smoke),
+     			contrast          = lerp(1.02, 1.12, GLASS.smoke),
+     			saturation        = lerp(1.04, 1.20, GLASS.smoke),
+     			vibrancy          = lerp(0.28, 0.48, GLASS.smoke),
+     			vibrancy_darkness = lerp(0.06, 0.34, GLASS.smoke),
+     			adaptive_dim      = lerp(0.06, 0.28, GLASS.smoke),
+     		},
+     		light = {
+     			brightness     = lerp(1.16, 1.04, GLASS.smoke),
+     			contrast       = 1.03,
+     			saturation     = 1.05,
+     			vibrancy       = 0.30,
+     			adaptive_boost = 0.28,
+     		},
+     	}
+     end
+     ```
+
+2. **`~/.config/hypr/modules/looknfeel.lua`**
+   - Updated squircle corner geometry under `decoration` (`general.border_size = 0` unchanged):
+     - **Before:** `rounding = 10`, `rounding_power = 10`
+     - **After:** `rounding = 18`, `rounding_power = 3.0`
+
+3. **`~/.config/kitty/kitty.conf`**
+   - Updated glass pairing and typography while keeping `include ./color.conf` active for theme switching (obsidian base colors placed before `include ./color.conf` as fallbacks):
+     - **Before:** `font_size 13.0`, `window_padding_width 14`, `cursor_shape block`, `cursor_trail 1`, `background_opacity 0.35` (no `background_blur`, `modify_font`, or `text_composition_strategy`).
+     - **After:** `font_size 11.5`, `modify_font cell_height 112%`, `text_composition_strategy 1.0 0`, `window_padding_width 18 20`, `cursor_shape beam`, `cursor_trail 2`, `background_opacity 0.26`, `background_blur 0`.
+
+### Rollback Commands
+- `looknfeel.lua`: change `rounding = 18`, `rounding_power = 3.0` back to `rounding = 10`, `rounding_power = 10` and run `hyprctl reload`.
+- `kitty.conf`: restore `font_size 13.0`, `window_padding_width 14`, `cursor_shape block`, `cursor_trail 1`, `background_opacity 0.35`, remove `modify_font`, `text_composition_strategy`, `background_blur`, and fallback color lines before `include ./color.conf`, then run `pkill -USR1 kitty`.
+- `hyprglass.lua`: restore the `build_preset` 5-slider snippet above (with `terminal_glass = build_preset(1.00, 0.00)`, `quickshell_glass = build_preset(0.88, 0.05)`, `quickshell_bar_glass = build_preset(0.55, 0.03)`) and run `hyprctl reload`.
+
+---
+
 ## 2026-12-11 — Remove `AsciiBackground.qml` & Keep Clean Optical `hyprglass.lua` Config
 
 ### Changes Made
