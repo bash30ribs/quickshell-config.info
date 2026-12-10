@@ -146,11 +146,6 @@ ShellRoot {
         audioSync: root.audioSyncService
     }
 
-    // Straw Hat ASCII Background Layer
-    AsciiBackground {
-        id: asciiBg
-    }
-
     // Mount Bar on each screen
     Variants {
         model: Quickshell.screens
