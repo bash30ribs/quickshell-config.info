@@ -4,6 +4,21 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-11 — Fix `AsciiBackground.qml` & Clean Optical `hyprglass.lua` Config
+
+### Changes Made
+1. **`~/.config/quickshell/AsciiBackground.qml` & `shell.qml`**
+   - Removed the misplaced directory `~/.config/quickshell/AsciiBackground.qml/` (which held `ascii` containing `import "ascii"`, causing `AsciiBackground is not a type`).
+   - Created `AsciiBackground.qml` using `Item` + `Variants { model: Quickshell.screens; PanelWindow { ... } }` on `WlrLayer.Background`, `WlrKeyboardFocus.None`, `ExclusionMode.Ignore`, `mask: Region {}` (click-through), rendering the One Piece Straw Hat ASCII and animated waves cleanly across all screens.
+2. **`~/.config/hypr/modules/hyprglass.lua`**
+   - Updated presets (`terminal_glass`, `quickshell_glass`, `quickshell_bar_glass`) to clean optical Liquid Glass parameters (`blur_strength = 0.28`–`0.34`, positive `bevel_angle = 325.0`, `specular_angle = 330.0`, `edge_height = 8.5`–`15.0`, `edge_thickness_px = 10.0`–`18.0`, `refraction_strength = 0.72`–`0.88`, `fresnel_reflection = 0.58`–`0.68`) and excluded `quickshell-ascii-bg` so foreground glass surfaces cleanly refract the ASCII background.
+
+### Rollback Commands
+- QuickShell: `git -C ~/.config/quickshell revert HEAD`
+- `hyprglass.lua`: restore the Update 3 `hyprglass.lua` block and run `hyprctl reload`.
+
+---
+
 ## 2026-12-10 (Update 3) — Natural Apple Liquid Glass Bubble Optics (`hyprglass.lua` + QuickShell)
 
 ### Changes Made
