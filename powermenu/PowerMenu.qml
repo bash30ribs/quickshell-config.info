@@ -24,6 +24,7 @@ PanelWindow {
     property int powerIndex: 0
     property int themeIndex: 0
     property int wallpaperIndex: 0
+    property string powerKeyBuffer: ""
     // Corner radius settings
     property int activeRadius: Appearance.powerMenuRadiusActive
     property int inactiveRadius: Appearance.powerMenuRadiusInactive
@@ -85,10 +86,61 @@ PanelWindow {
         }
     }]
 
+    function resetPowerChord() {
+        root.powerKeyBuffer = "";
+        powerChordTimer.stop();
+    }
+
+    function handlePowerChordKey(key, modifiers) {
+        if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return false;
+
+        var ch = "";
+        if (key === Qt.Key_L)
+            ch = "l";
+        else if (key === Qt.Key_O)
+            ch = "o";
+        else if (key === Qt.Key_R)
+            ch = "r";
+        else if (key === Qt.Key_P)
+            ch = "p";
+
+        if (ch.length === 0) {
+            root.resetPowerChord();
+            return false;
+        }
+
+        var nextChord = root.powerKeyBuffer + ch;
+        var chordActionIndex = {
+            "ll": 0,
+            "lo": 1,
+            "rr": 2,
+            "pp": 3
+        };
+        if (chordActionIndex[nextChord] !== undefined) {
+            var idx = chordActionIndex[nextChord];
+            root.resetPowerChord();
+            root.powerIndex = idx;
+            root.actions[idx].exec();
+            return true;
+        }
+
+        if (ch === "l" || ch === "r" || ch === "p") {
+            root.powerKeyBuffer = ch;
+            powerChordTimer.restart();
+            root.powerIndex = (ch === "l") ? 0 : (ch === "r" ? 2 : 3);
+            return true;
+        }
+
+        root.resetPowerChord();
+        return false;
+    }
+
     function openPower() {
         closeAnim.stop();
         root.currentView = "power";
         root.powerIndex = 0;
+        root.resetPowerChord();
         if (root.powerService) {
             root.powerService.powerMenuOpen = true;
             root.powerService.refresh();
@@ -139,6 +191,7 @@ PanelWindow {
     function close() {
         openAnim.stop();
         root.isOpen = false;
+        root.resetPowerChord();
         if (root.powerService)
             root.powerService.powerMenuOpen = false;
 
@@ -159,6 +212,7 @@ PanelWindow {
         } else {
             root.currentView = "power";
             root.powerIndex = 0;
+            root.resetPowerChord();
             keyCatcher.forceActiveFocus();
         }
     }
@@ -538,6 +592,19 @@ PanelWindow {
         target: "wallpaperswitcher"
     }
 
+    onCurrentViewChanged: {
+        if (root.currentView !== "power")
+            root.resetPowerChord();
+    }
+
+    Timer {
+        id: powerChordTimer
+
+        interval: 900
+        repeat: false
+        onTriggered: root.powerKeyBuffer = ""
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Soft Backdrop Scrim & Click Catcher
     // ─────────────────────────────────────────────────────────────────────────
@@ -594,12 +661,16 @@ PanelWindow {
                 event.accepted = true;
                 return ;
             }
-            // Power view navigation
+            // Power view navigation & 2-key action chords (ll, lo, rr, pp)
             if (root.currentView === "power") {
+                if (root.handlePowerChordKey(event.key, event.modifiers)) {
+                    event.accepted = true;
+                    return ;
+                }
                 if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
                     root.powerIndex = (root.powerIndex - 1 + 4) % 4;
                     event.accepted = true;
-                } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
+                } else if (event.key === Qt.Key_Right) {
                     root.powerIndex = (root.powerIndex + 1) % 4;
                     event.accepted = true;
                 } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
@@ -967,6 +1038,15 @@ PanelWindow {
                 Text {
                     text: {
                         if (root.currentView === "power") {
+                            if (root.powerKeyBuffer === "l")
+                                return "Lock (l / o)...";
+
+                            if (root.powerKeyBuffer === "r")
+                                return "Restart (r)...";
+
+                            if (root.powerKeyBuffer === "p")
+                                return "Power Off (p)...";
+
                             var act = root.actions[root.powerIndex];
                             if (act) {
                                 if (act.id === "lock")
