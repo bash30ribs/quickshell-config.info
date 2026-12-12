@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 — Disable Kitty Live-Resize Cell Overlay (`108 by 48 cells`)
+
+### Changes Made
+1. **`~/.config/kitty/kitty.conf`**
+   - Added `resize_debounce_time 0 0` under `# Window` (replacing Kitty's `0.1 0.5` default) so opening, closing, or tiling multiple terminals at once redraws immediately instead of pausing in live-resize mode and flashing the `"%u by %u cells"` overlay inside Kitty windows.
+   - **Before:** `resize_debounce_time` omitted (Kitty default `0.1 0.5`).
+   - **After:** `resize_debounce_time 0 0`.
+
+### Rollback Commands
+- Remove `resize_debounce_time 0 0` from `~/.config/kitty/kitty.conf` and run `pkill -USR1 kitty`.
+
+---
+
 ## 2026-12-11 (Update 2) — Crisp Optical Studio Glass (`hyprglass.lua`, `looknfeel.lua`, `kitty.conf`)
 
 ### Changes Made
