@@ -4,16 +4,16 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
-## 2026-12-12 (Update 3) — PowerMenu Two-Key Chords (`ll`, `lo`, `rr`, `pp`)
+## 2026-12-12 (Update 3) — PowerMenu Two-Key Chords (`lk`, `lo`, `rt`, `po`)
 
 ### Changes Made
 1. **`~/.config/quickshell/powermenu/PowerMenu.qml`**
    - Added two-key chord handling (`powerKeyBuffer`, `powerChordTimer` 900ms, `handlePowerChordKey`) inside the Power Menu view (`currentView === "power"`):
-     - `ll` -> Lock screen (`actions[0].exec()`)
+     - `lk` -> Lock screen (`actions[0].exec()`)
      - `lo` -> Log Out (`actions[1].exec()`)
-     - `rr` -> Restart (`actions[2].exec()`)
-     - `pp` -> Power Off (`actions[3].exec()`)
-   - Removed `Qt.Key_L` from moving `powerIndex` right in `power` view so `ll` and `lo` work cleanly (arrow keys `Left`/`Right`, `H`, `1`–`4`, and `Enter`/`Space` still work, and Theme/Wallpaper `L` navigation is unchanged).
+     - `rt` -> Restart (`actions[2].exec()`)
+     - `po` -> Power Off (`actions[3].exec()`)
+   - Removed `Qt.Key_L` from moving `powerIndex` right in `power` view so `lk` and `lo` work cleanly (arrow keys `Left`/`Right`, `H`, `1`–`4`, and `Enter`/`Space` still work, and Theme/Wallpaper `L` navigation is unchanged).
 
 ### Rollback Commands
 - `git -C ~/.config/quickshell revert <commit>` (or restore `powermenu/PowerMenu.qml` from commit `92b1a8c`).

@@ -95,15 +95,14 @@ PanelWindow {
         if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
             return false;
 
-        var ch = "";
-        if (key === Qt.Key_L)
-            ch = "l";
-        else if (key === Qt.Key_O)
-            ch = "o";
-        else if (key === Qt.Key_R)
-            ch = "r";
-        else if (key === Qt.Key_P)
-            ch = "p";
+        var keyMap = ({});
+        keyMap[Qt.Key_L] = "l";
+        keyMap[Qt.Key_K] = "k";
+        keyMap[Qt.Key_O] = "o";
+        keyMap[Qt.Key_R] = "r";
+        keyMap[Qt.Key_T] = "t";
+        keyMap[Qt.Key_P] = "p";
+        var ch = keyMap[key] || "";
 
         if (ch.length === 0) {
             root.resetPowerChord();
@@ -112,10 +111,10 @@ PanelWindow {
 
         var nextChord = root.powerKeyBuffer + ch;
         var chordActionIndex = {
-            "ll": 0,
+            "lk": 0,
             "lo": 1,
-            "rr": 2,
-            "pp": 3
+            "rt": 2,
+            "po": 3
         };
         if (chordActionIndex[nextChord] !== undefined) {
             var idx = chordActionIndex[nextChord];
@@ -1039,13 +1038,13 @@ PanelWindow {
                     text: {
                         if (root.currentView === "power") {
                             if (root.powerKeyBuffer === "l")
-                                return "Lock (l / o)...";
+                                return "Lock (k / o)...";
 
                             if (root.powerKeyBuffer === "r")
-                                return "Restart (r)...";
+                                return "Restart (t)...";
 
                             if (root.powerKeyBuffer === "p")
-                                return "Power Off (p)...";
+                                return "Power Off (o)...";
 
                             var act = root.actions[root.powerIndex];
                             if (act) {
