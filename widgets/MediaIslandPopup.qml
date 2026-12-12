@@ -152,24 +152,6 @@ PanelWindow {
     property color mediaAccent: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumAccent : Theme.accent
     property color mediaSecondary: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumSecondary : Theme.foreground
     property color mediaDominant: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumDominant : Theme.barDominant
-
-    Behavior on mediaAccent {
-        ColorAnimation {
-            duration: 380
-        }
-    }
-
-    Behavior on mediaSecondary {
-        ColorAnimation {
-            duration: 380
-        }
-    }
-
-    Behavior on mediaDominant {
-        ColorAnimation {
-            duration: 380
-        }
-    }
     readonly property point popupPos: {
         var _ = root.open;
         var _e = Appearance.barEdge;
@@ -319,7 +301,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             radius: cardRect.radius
-            color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.90), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.16 : 0.0))
+            color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.9), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.16 : 0))
             z: -2
         }
 
@@ -340,25 +322,7 @@ PanelWindow {
                 maskEnabled: true
                 maskSource: cardBlurMask
             }
-        }
 
-        // Subtle wave floor & vibing kitty companion riding beside controls
-        VibingKittyWave {
-            id: islandKittyWave
-
-            mode: "island"
-            playing: !!(root.controller && root.controller.isPlaying)
-            audioSync: root.audioSync
-            accentColor: root.mediaAccent
-            secondaryColor: root.mediaSecondary
-            activeVisible: root.open && root.animProgress > 0.1
-            x: 132
-            width: Math.max(0, parent.width - 144)
-            height: 40
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 6
-            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.1) * 1.25))
-            z: 1
         }
 
         MouseArea {
@@ -448,7 +412,7 @@ PanelWindow {
                     anchors.fill: parent
                     radius: 14
                     color: "transparent"
-                    border.color: coverMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.72) : Theme.withAlpha(root.mediaAccent, 0.40)
+                    border.color: coverMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.72) : Theme.withAlpha(root.mediaAccent, 0.4)
                     border.width: 1
                     z: 10
                 }
@@ -726,10 +690,9 @@ PanelWindow {
                     height: 38
 
                     Row {
-                        x: 4
+                        anchors.horizontalCenter: parent.horizontalCenter
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -3
-                        spacing: 18
+                        spacing: 22
 
                         // 1. Previous Button (Circular Glass Pill)
                         Item {
@@ -930,6 +893,27 @@ PanelWindow {
         transform: Translate {
             y: Appearance.barIsTop ? Math.round(-18 * (1 - root.animProgress)) : (Appearance.barIsBottom ? Math.round(18 * (1 - root.animProgress)) : 0)
             x: Appearance.barIsLeft ? Math.round(-18 * (1 - root.animProgress)) : (Appearance.barIsRight ? Math.round(18 * (1 - root.animProgress)) : 0)
+        }
+
+    }
+
+    Behavior on mediaAccent {
+        ColorAnimation {
+            duration: 380
+        }
+
+    }
+
+    Behavior on mediaSecondary {
+        ColorAnimation {
+            duration: 380
+        }
+
+    }
+
+    Behavior on mediaDominant {
+        ColorAnimation {
+            duration: 380
         }
 
     }

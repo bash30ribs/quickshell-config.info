@@ -39,31 +39,11 @@ Item {
         return Math.min(200, Math.max(44, total));
     }
     readonly property int artSize: root.isVertical ? 20 : 18
-    readonly property int waveW: root.isVertical ? 24 : 38
     readonly property int controlsW: hoverExpanded ? 60 : 0
-    readonly property int baseHorizWidth: Math.round(6 + artSize + 7 + desiredTextWidth + 6 + waveW + 6)
-
+    readonly property int baseHorizWidth: Math.round(4 + artSize + 7 + desiredTextWidth + 8)
     property color mediaAccent: (root.effectiveController && root.effectiveController.hasAlbumColors) ? root.effectiveController.albumAccent : Theme.accent
     property color mediaSecondary: (root.effectiveController && root.effectiveController.hasAlbumColors) ? root.effectiveController.albumSecondary : Theme.foreground
     property color mediaDominant: (root.effectiveController && root.effectiveController.hasAlbumColors) ? root.effectiveController.albumDominant : Theme.barDominant
-
-    Behavior on mediaAccent {
-        ColorAnimation {
-            duration: 360
-        }
-    }
-
-    Behavior on mediaSecondary {
-        ColorAnimation {
-            duration: 360
-        }
-    }
-
-    Behavior on mediaDominant {
-        ColorAnimation {
-            duration: 360
-        }
-    }
 
     onIsPlayingChanged: {
         if (root.isPlaying) {
@@ -77,10 +57,9 @@ Item {
             root.graceActive = false;
         }
     }
-
     // 24px inside 30px bar gives clean 3px breathing space top/bottom so pill never touches bar edges
-    implicitHeight: root.isVertical ? (pillActive ? 54 : 0) : (pillActive ? Math.max(22, Appearance.mediaPillHeight - 4) : 0)
-    implicitWidth: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Math.min(340, baseHorizWidth + controlsW) : 0)
+    implicitHeight: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Math.max(22, Appearance.mediaPillHeight - 4) : 0)
+    implicitWidth: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Math.min(310, baseHorizWidth + controlsW) : 0)
     height: implicitHeight
     width: implicitWidth
     visible: (width > 0 && height > 0) || opacity > 0
@@ -141,29 +120,7 @@ Item {
         antialiasing: true
         scale: pillMouse.pressed ? 0.965 : (root.hoverExpanded ? 1.02 : 1)
         transformOrigin: Item.Center
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.tint(Qt.rgba(1, 1, 1, mediaPopup.open ? 0.18 : (root.hoverExpanded ? 0.14 : 0.10)), Theme.withAlpha(root.mediaAccent, root.isPlaying ? (0.20 + root.beatBoost * 0.14) : 0.10))
-            }
-
-            GradientStop {
-                position: 0.48
-                color: Qt.tint(Qt.rgba(0.05, 0.07, 0.11, mediaPopup.open ? 0.80 : 0.66), Theme.withAlpha(root.mediaDominant, (root.effectiveController && root.effectiveController.hasAlbumColors) ? 0.28 : 0.10))
-            }
-
-            GradientStop {
-                position: 1
-                color: Qt.tint(Qt.rgba(0.03, 0.05, 0.08, 0.74), Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.18 : 0.08))
-            }
-        }
-
-        border.color: mediaPopup.open
-            ? Theme.withAlpha(root.mediaAccent, 0.80)
-            : (root.hoverExpanded
-                ? Theme.withAlpha(root.mediaAccent, 0.62)
-                : (root.isPlaying ? Theme.withAlpha(root.mediaAccent, 0.38 + root.beatBoost * 0.28) : Theme.withAlpha(Theme.glassBorderColor, 0.22)))
+        border.color: mediaPopup.open ? Theme.withAlpha(root.mediaAccent, 0.8) : (root.hoverExpanded ? Theme.withAlpha(root.mediaAccent, 0.62) : (root.isPlaying ? Theme.withAlpha(root.mediaAccent, 0.38 + root.beatBoost * 0.28) : Theme.withAlpha(Theme.glassBorderColor, 0.22)))
         border.width: 1
 
         HoverHandler {
@@ -191,7 +148,9 @@ Item {
                     position: 1
                     color: "transparent"
                 }
+
             }
+
         }
 
         // Top specular rim highlight
@@ -229,7 +188,9 @@ Item {
                     position: 1
                     color: "transparent"
                 }
+
             }
+
         }
 
         // Content Layer
@@ -244,7 +205,7 @@ Item {
                 width: root.artSize
                 height: root.artSize
                 x: root.isVertical ? Math.round((parent.width - width) / 2) : 4
-                y: root.isVertical ? 4 : Math.round((parent.height - height) / 2)
+                y: Math.round((parent.height - height) / 2)
 
                 Rectangle {
                     id: miniArtBg
@@ -294,6 +255,7 @@ Item {
                             maskEnabled: true
                             maskSource: miniArtMask
                         }
+
                     }
 
                     // Hover play/pause overlay on art thumbnail
@@ -311,6 +273,7 @@ Item {
                             font.pixelSize: Fonts.scale(10)
                             color: Theme.bright_foreground
                         }
+
                     }
 
                     MouseArea {
@@ -322,9 +285,12 @@ Item {
                         onClicked: {
                             if (root.effectiveController)
                                 root.effectiveController.togglePlay();
+
                         }
                     }
+
                 }
+
             }
 
             // 2. Crisp Song + Artist Title (Tightly sized — zero dead space)
@@ -333,16 +299,16 @@ Item {
 
                 visible: !root.isVertical
                 x: miniArtBox.x + miniArtBox.width + 7
-                width: Math.max(0, (hoverControlsRow.visible ? hoverControlsRow.x : visualizerStage.x) - x - 6)
+                width: Math.max(0, (hoverControlsRow.visible ? hoverControlsRow.x : (parent.width - 2)) - x - 6)
                 height: parent.height
 
                 Row {
+                    readonly property bool showArtistInline: root.hasDistinctArtist && (width - Math.min(songMeasure.implicitWidth, Math.max(88, width * 0.72))) > 30
+
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     spacing: 4
                     clip: true
-
-                    readonly property bool showArtistInline: root.hasDistinctArtist && (width - Math.min(songMeasure.implicitWidth, Math.max(88, width * 0.72))) > 30
 
                     Text {
                         id: songText
@@ -370,11 +336,13 @@ Item {
                         font.family: Fonts.uiFont
                         font.pixelSize: Fonts.scale(9.5)
                         font.weight: Fonts.weightNormal
-                        color: Theme.withAlpha(Theme.bright_foreground, root.isPlaying ? 0.60 : 0.42)
+                        color: Theme.withAlpha(Theme.bright_foreground, root.isPlaying ? 0.6 : 0.42)
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
+
                 }
+
             }
 
             // 3. Dynamic Island Hover Micro Transport Strip (Prev | Play/Pause | Next)
@@ -384,23 +352,10 @@ Item {
                 visible: !root.isVertical && width > 8
                 width: root.hoverExpanded ? 54 : 0
                 height: parent.height
-                x: visualizerStage.x - width - (width > 0 ? 4 : 0)
+                x: parent.width - width - 6
                 spacing: 2
                 clip: true
                 opacity: root.hoverExpanded ? 1 : 0
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: 210
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: 160
-                    }
-                }
 
                 MiniTransportBtn {
                     glyph: "󰒮"
@@ -408,6 +363,7 @@ Item {
                     onClicked: {
                         if (root.effectiveController)
                             root.effectiveController.previous();
+
                     }
                 }
 
@@ -418,6 +374,7 @@ Item {
                     onClicked: {
                         if (root.effectiveController)
                             root.effectiveController.togglePlay();
+
                     }
                 }
 
@@ -427,27 +384,27 @@ Item {
                     onClicked: {
                         if (root.effectiveController)
                             root.effectiveController.next();
+
                     }
                 }
+
+                Behavior on width {
+                    NumberAnimation {
+                        duration: 210
+                        easing.type: Easing.OutCubic
+                    }
+
+                }
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 160
+                    }
+
+                }
+
             }
 
-            // 4. Vibing Kitty & Smooth Wave Stage
-            VibingKittyWave {
-                id: visualizerStage
-
-                mode: root.isVertical ? "vertical" : "pill"
-                playing: root.isPlaying
-                audioSync: root.audioSync
-                accentColor: root.mediaAccent
-                secondaryColor: root.mediaSecondary
-                activeVisible: root.visible && root.pillActive && Appearance.barVisible
-                pausedTransition: Appearance.barTransitioning
-                width: root.waveW
-                height: root.isVertical ? 15 : 20
-                x: root.isVertical ? Math.round((parent.width - width) / 2) : Math.round(parent.width - width - 6)
-                y: root.isVertical ? Math.round(parent.height - height - 4) : Math.round((parent.height - height) / 2)
-                visible: root.pillActive
-            }
         }
 
         // Bottom live track progress hairline
@@ -459,14 +416,16 @@ Item {
             height: 1.5
             radius: 0.75
             width: Math.max(0, (parent.width - 14) * root.trackProgress)
-            color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.88 : 0.40)
+            color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.88 : 0.4)
 
             Behavior on width {
                 NumberAnimation {
                     duration: 240
                     easing.type: Easing.OutCubic
                 }
+
             }
+
         }
 
         MouseArea {
@@ -500,10 +459,29 @@ Item {
             }
         }
 
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.tint(Qt.rgba(1, 1, 1, mediaPopup.open ? 0.18 : (root.hoverExpanded ? 0.14 : 0.1)), Theme.withAlpha(root.mediaAccent, root.isPlaying ? (0.2 + root.beatBoost * 0.14) : 0.1))
+            }
+
+            GradientStop {
+                position: 0.48
+                color: Qt.tint(Qt.rgba(0.05, 0.07, 0.11, mediaPopup.open ? 0.8 : 0.66), Theme.withAlpha(root.mediaDominant, (root.effectiveController && root.effectiveController.hasAlbumColors) ? 0.28 : 0.1))
+            }
+
+            GradientStop {
+                position: 1
+                color: Qt.tint(Qt.rgba(0.03, 0.05, 0.08, 0.74), Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.18 : 0.08))
+            }
+
+        }
+
         Behavior on border.color {
             ColorAnimation {
                 duration: Appearance.animDurationNormal
             }
+
         }
 
         Behavior on scale {
@@ -512,7 +490,9 @@ Item {
                 easing.type: pillMouse.pressed ? Easing.OutQuad : Easing.OutBack
                 easing.overshoot: pillMouse.pressed ? 1 : 1.25
             }
+
         }
+
     }
 
     // IPC Interface for toggling media island popup
@@ -550,8 +530,31 @@ Item {
         id: fallbackCtrlLoader
 
         active: root.controller === null
+
         sourceComponent: MediaController {
         }
+
+    }
+
+    Behavior on mediaAccent {
+        ColorAnimation {
+            duration: 360
+        }
+
+    }
+
+    Behavior on mediaSecondary {
+        ColorAnimation {
+            duration: 360
+        }
+
+    }
+
+    Behavior on mediaDominant {
+        ColorAnimation {
+            duration: 360
+        }
+
     }
 
     Behavior on implicitWidth {
@@ -561,6 +564,7 @@ Item {
             duration: 280
             easing.type: Easing.OutCubic
         }
+
     }
 
     Behavior on implicitHeight {
@@ -570,6 +574,7 @@ Item {
             duration: 280
             easing.type: Easing.OutCubic
         }
+
     }
 
     Behavior on opacity {
@@ -577,6 +582,7 @@ Item {
             duration: 220
             easing.type: Easing.OutCubic
         }
+
     }
 
     Behavior on scale {
@@ -585,6 +591,7 @@ Item {
             easing.type: Easing.OutBack
             easing.overshoot: 1.12
         }
+
     }
 
     component MiniTransportBtn: Rectangle {
@@ -600,9 +607,7 @@ Item {
         height: 17
         radius: 5
         anchors.verticalCenter: parent.verticalCenter
-        color: mbtnMouse.containsMouse
-            ? Theme.withAlpha(mbtn.accentColor, 0.34)
-            : (mbtn.highlighted ? Theme.withAlpha(mbtn.accentColor, 0.16) : "transparent")
+        color: mbtnMouse.containsMouse ? Theme.withAlpha(mbtn.accentColor, 0.34) : (mbtn.highlighted ? Theme.withAlpha(mbtn.accentColor, 0.16) : "transparent")
         scale: mbtnMouse.pressed ? 0.88 : 1
 
         Text {
@@ -621,5 +626,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: mbtn.clicked()
         }
+
     }
+
 }

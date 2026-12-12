@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 8) — Remove Visualizer Wave from Now Playing Pill & Media Island
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/NowBarPill.qml` & `widgets/MediaIslandPopup.qml`**
+   - Removed the `VibingKittyWave` audio wave strip from both the top-bar Now Playing capsule and the expanded `MediaIslandPopup`, tightened `NowBarPill` horizontal/vertical sizing accordingly, and centered the transport controls inside `MediaIslandPopup`.
+2. **`~/.config/quickshell/components/VibingKittyWave.qml`**
+   - Removed unused `VibingKittyWave.qml`.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 9e492bd -- widgets/NowBarPill.qml widgets/MediaIslandPopup.qml components/VibingKittyWave.qml`
+
+---
+
 ## 2026-12-12 (Update 7) — Remove Kitten Graphic from Now Playing Visualizer
 
 ### Changes Made
