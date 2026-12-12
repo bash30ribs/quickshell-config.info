@@ -4,6 +4,17 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 7) — Remove Kitten Graphic from Now Playing Visualizer
+
+### Changes Made
+1. **`~/.config/quickshell/components/VibingKittyWave.qml`**
+   - Removed the `kittyHeadCanvas`, bopping paw rectangles, radial halo, and floating `♪` glyph tied to the kitten graphic while keeping both dual `GlassWaveRibbon` audio-reactive wave layers and expanding pill right margin cleanly (`14` -> `2`).
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 6112915 -- components/VibingKittyWave.qml`
+
+---
+
 ## 2026-12-12 (Update 6) — Remove ActiveWindowPill & Overhaul Now Playing Capsule + Media Island
 
 ### Changes Made
