@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 6) — Remove ActiveWindowPill & Redesign NowBarPill Live Media Capsule
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/ActiveWindowPill.qml` & `bar/Bar.qml`**
+   - Removed `ActiveWindowPill.qml` and its `<ActiveWindowPill />` slot from `bar/Bar.qml`.
+2. **`~/.config/quickshell/widgets/NowBarPill.qml`**
+   - Redesigned the bar Now Playing capsule with layered Liquid Glass gradient + top feathered specular rim, ambient album-accented left aura glow, wider capsule bounds (`min 158px .. max 278px`), prioritized song-first typography (`songTitle · artist`) so titles don't truncate prematurely behind artist names, circular album art badge (`22×22`) with direct hover play/pause control, and a live `1.5px` bottom track progress hairline.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout a3aa96a -- widgets/ActiveWindowPill.qml bar/Bar.qml widgets/NowBarPill.qml`
+
+---
+
 ## 2026-12-12 (Update 5) — ActiveWindowPill, Bar Audio Rim Shimmer & Live CPU Sparkline
 
 ### Changes Made

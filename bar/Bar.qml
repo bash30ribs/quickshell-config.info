@@ -610,9 +610,6 @@ PanelWindow {
                     service: root.workspacesService
                 }
 
-                ActiveWindowPill {
-                }
-
                 NowBarPill {
                     controller: root.mediaController
                     audioService: root.audioService
