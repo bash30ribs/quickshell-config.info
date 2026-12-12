@@ -9,6 +9,8 @@ QtObject {
     property bool menuOpen: false
     property real cpuPercent: 0
     readonly property alias cpuUsage: root.cpuPercent
+    property var cpuHistory: []
+    readonly property int maxCpuHistory: 24
     property real ramPercent: 0
     property string ramUsedGb: "0.0"
     property string ramTotalGb: "0.0"
@@ -47,9 +49,15 @@ QtObject {
                 if (deltaTotal > 0) {
                     var usage = Math.max(0, Math.min(100, Math.round(100 * (1 - (deltaIdle / deltaTotal)))));
                     root.cpuPercent = usage;
+                    var hist = (root.cpuHistory || []).slice();
+                    hist.push(usage);
+                    if (hist.length > root.maxCpuHistory)
+                        hist = hist.slice(hist.length - root.maxCpuHistory);
+                    root.cpuHistory = hist;
                 }
             } else {
                 root._hasFirstCpuSample = true;
+                refreshTimer.restart();
             }
             root._lastTotal = total;
             root._lastIdle = idleTime;

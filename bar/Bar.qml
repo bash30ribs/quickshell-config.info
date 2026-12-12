@@ -351,6 +351,64 @@ PanelWindow {
             accentTint: Theme.accent
         }
 
+        // Subtle audio-reactive rim shimmer along the bar edge when music plays
+        Rectangle {
+            id: barAudioRim
+
+            readonly property bool playingBeat: !!(root.mediaController && root.mediaController.isPlaying && root.audioSync && root.audioSync.hasSignal && !root.isIslands)
+            property color beatAccent: (root.mediaController && root.mediaController.hasAlbumColors) ? root.mediaController.albumAccent : Theme.accent
+            readonly property real beatEnergy: playingBeat ? Math.min(1, 0.25 + (root.audioSync.bass * 0.55) + (root.audioSync.beat * 0.35)) : 0
+
+            visible: playingBeat && opacity > 0.01
+            opacity: beatEnergy * 0.72
+            x: root.isVertical ? (Appearance.barIsLeft ? parent.width - 2 : 0) : 18
+            y: root.isVertical ? 18 : (Appearance.barIsBottom ? 0 : parent.height - 2)
+            width: root.isVertical ? 2 : Math.max(0, parent.width - 36)
+            height: root.isVertical ? Math.max(0, parent.height - 36) : 2
+            radius: 1
+
+            gradient: Gradient {
+                orientation: root.isVertical ? Gradient.Vertical : Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: "transparent"
+                }
+
+                GradientStop {
+                    position: 0.25
+                    color: Theme.withAlpha(barAudioRim.beatAccent, 0.55)
+                }
+
+                GradientStop {
+                    position: 0.5
+                    color: Theme.withAlpha(barAudioRim.beatAccent, 0.95)
+                }
+
+                GradientStop {
+                    position: 0.75
+                    color: Theme.withAlpha(barAudioRim.beatAccent, 0.55)
+                }
+
+                GradientStop {
+                    position: 1
+                    color: "transparent"
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 90
+                }
+            }
+
+            Behavior on beatAccent {
+                ColorAnimation {
+                    duration: 280
+                }
+            }
+        }
+
         // Left/Top island capsule (islands mode)
         GlassPanel {
             id: leftIslandBg
@@ -550,6 +608,9 @@ PanelWindow {
 
                 WorkspacesWidget {
                     service: root.workspacesService
+                }
+
+                ActiveWindowPill {
                 }
 
                 NowBarPill {

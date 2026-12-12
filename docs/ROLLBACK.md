@@ -4,6 +4,20 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 5) — ActiveWindowPill, Bar Audio Rim Shimmer & Live CPU Sparkline
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/ActiveWindowPill.qml` & `bar/Bar.qml`**
+   - Created compact `ActiveWindowPill.qml` (~4 KB) bound directly to `Hyprland.activeToplevel` and `DesktopEntries`, displaying the live focused app icon and name in the top bar with spring pulse on app switch (left-click toggles launcher, right-click toggles floating).
+   - Added a `2px` audio-reactive rim shimmer (`barAudioRim`) on `Bar.qml` driven by real `audioSync.bass`/`audioSync.beat` and `mediaController.albumAccent` whenever media is actively playing.
+2. **`~/.config/quickshell/services/HardwareService.qml` & `widgets/ControlCenterWidget.qml`**
+   - Added real-time 24-sample `/proc/stat` `cpuHistory` buffer in `HardwareService.qml` and rendered a live `36px` filled `Canvas` sparkline curve inside `ControlCenterWidget.qml`.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell revert <commit>` (or remove `widgets/ActiveWindowPill.qml` and restore `bar/Bar.qml`, `services/HardwareService.qml`, `widgets/ControlCenterWidget.qml`).
+
+---
+
 ## 2026-12-12 (Update 4) — Keep Awake (`IdleInhibitor`), `Super + V` Clipboard Bind, Snip Tile & Notification History
 
 ### Changes Made

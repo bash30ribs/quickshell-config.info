@@ -866,6 +866,87 @@ Item {
 
             }
 
+            // 3b. Real-Time CPU Telemetry Sparkline
+            Rectangle {
+                id: sparkCard
+
+                readonly property var samples: root.hardwareService ? (root.hardwareService.cpuHistory || []) : []
+
+                width: parent.width
+                height: 36
+                radius: 8
+                color: Qt.rgba(1, 1, 1, 0.03)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.07)
+                visible: samples.length >= 2
+
+                onSamplesChanged: {
+                    if (usagePopup.open)
+                        sparkCanvas.requestPaint();
+                }
+
+                Connections {
+                    function onOpenChanged() {
+                        if (usagePopup.open)
+                            sparkCanvas.requestPaint();
+                    }
+
+                    target: usagePopup
+                }
+
+                Canvas {
+                    id: sparkCanvas
+
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    onPaint: {
+                        var ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        var pts = sparkCard.samples;
+                        if (!pts || pts.length < 2)
+                            return ;
+
+                        var stepX = width / Math.max(1, pts.length - 1);
+                        var grad = ctx.createLinearGradient(0, 0, 0, height);
+                        grad.addColorStop(0, Theme.withAlpha(Theme.accent, 0.38));
+                        grad.addColorStop(1, Theme.withAlpha(Theme.accent, 0.02));
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, height);
+                        for (var i = 0; i < pts.length; i++) {
+                            var px = i * stepX;
+                            var py = height - Math.max(2, (Math.min(100, pts[i]) / 100) * (height - 3));
+                            ctx.lineTo(px, py);
+                        }
+                        ctx.lineTo((pts.length - 1) * stepX, height);
+                        ctx.closePath();
+                        ctx.fillStyle = grad;
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        for (var j = 0; j < pts.length; j++) {
+                            var lx = j * stepX;
+                            var ly = height - Math.max(2, (Math.min(100, pts[j]) / 100) * (height - 3));
+                            if (j === 0)
+                                ctx.moveTo(lx, ly);
+                            else
+                                ctx.lineTo(lx, ly);
+                        }
+                        ctx.strokeStyle = Theme.accent;
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+
+                        // Live leading dot
+                        var lastX = (pts.length - 1) * stepX;
+                        var lastY = height - Math.max(2, (Math.min(100, pts[pts.length - 1]) / 100) * (height - 3));
+                        ctx.beginPath();
+                        ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
+                        ctx.fillStyle = Theme.bright_foreground;
+                        ctx.fill();
+                    }
+                }
+            }
+
             // 4. Refined Peak Process Chip
             Rectangle {
                 id: topTaskChip
