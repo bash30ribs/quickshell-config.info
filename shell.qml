@@ -11,6 +11,7 @@ import "osd"
 import "polkit"
 import "powermenu"
 import "services"
+import "snipping"
 import "theme"
 import "widgets"
 
@@ -136,6 +137,11 @@ ShellRoot {
     // Desktop Notifications Service
     Notifications {
         id: notifications
+    }
+
+    // Windows 11-Inspired Liquid Glass Snipping Tool (Win + Shift + S)
+    SnippingOverlay {
+        id: snippingOverlay
     }
 
     // Translucent Wave Overlay Behind Playing Kitty Windows

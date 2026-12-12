@@ -4,6 +4,38 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 2) — Direct Print Screen + Liquid Glass Snipping Tool (`Win + Shift + S`)
+
+### Changes Made
+1. **`~/.config/hypr/keybinds/utility.lua`**
+   - Changed `PRINT` from `"qdeck screenshot region"` (interactive crop) to `"qdeck screenshot output"` so Print Screen immediately saves and copies a full-screen screenshot without launching a cropping overlay.
+   - Added `SUPER + SHIFT + S` bound to `"qs ipc call snipping toggle"` to open the Windows 11-inspired Liquid Glass Snipping Tool.
+   - **Before:**
+     ```lua
+     hl.bind("PRINT", hl.dsp.exec_cmd("qdeck screenshot region"))
+     hl.bind("ALT + PRINT", hl.dsp.exec_cmd("qdeck screenshot window"))
+     hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd("qdeck screenshot clipboard region"))
+     ```
+   - **After:**
+     ```lua
+     hl.bind("PRINT", hl.dsp.exec_cmd("qdeck screenshot output"))
+     hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("qs ipc call snipping toggle"))
+     hl.bind("ALT + PRINT", hl.dsp.exec_cmd("qdeck screenshot window"))
+     hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd("qdeck screenshot clipboard region"))
+     ```
+2. **`~/.config/quickshell/src/qdeck-snip.py`, `snipping/SnippingOverlay.qml`, & `shell.qml`**
+   - Created `src/qdeck-snip.py` (`prepare`, `finish`, `cleanup`) and `snipping/SnippingOverlay.qml`, and registered `SnippingOverlay { id: snippingOverlay }` in `shell.qml`.
+   - Provides frozen-frame selection, `Rect` / `Window` / `Full` capture modes, `Now` / `3s` / `5s` capture delay, cursor toggle, and post-capture actions (`Save`, `Copy`, `Edit` via `swappy`, `OCR` via `tesseract`).
+3. **`~/.config/hypr/modules/hyprglass.lua`**
+   - Excluded `"quickshell-snipping"` from HyprGlass layer processing so the frozen snipping canvas stays crisp without double-glassing.
+
+### Rollback Commands
+- `utility.lua`: change `PRINT` back to `"qdeck screenshot region"` and remove the `SUPER + SHIFT + S` binding, then run `hyprctl reload`.
+- `hyprglass.lua`: remove the two `hg.layer("quickshell-snipping", { exclude = true })` lines and run `hyprctl reload`.
+- QuickShell: remove `snipping/` & `src/qdeck-snip.py` and revert `shell.qml` import/instantiation.
+
+---
+
 ## 2026-12-12 — Disable Kitty Live-Resize Cell Overlay (`108 by 48 cells`)
 
 ### Changes Made
