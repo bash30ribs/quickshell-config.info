@@ -4,16 +4,18 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
-## 2026-12-12 (Update 6) — Remove ActiveWindowPill & Redesign NowBarPill Live Media Capsule
+## 2026-12-12 (Update 6) — Remove ActiveWindowPill & Overhaul Now Playing Capsule + Media Island
 
 ### Changes Made
 1. **`~/.config/quickshell/widgets/ActiveWindowPill.qml` & `bar/Bar.qml`**
    - Removed `ActiveWindowPill.qml` and its `<ActiveWindowPill />` slot from `bar/Bar.qml`.
 2. **`~/.config/quickshell/widgets/NowBarPill.qml`**
-   - Redesigned the bar Now Playing capsule with layered Liquid Glass gradient + top feathered specular rim, ambient album-accented left aura glow, wider capsule bounds (`min 158px .. max 278px`), prioritized song-first typography (`songTitle · artist`) so titles don't truncate prematurely behind artist names, circular album art badge (`22×22`) with direct hover play/pause control, and a live `1.5px` bottom track progress hairline.
+   - Reshaped into a `24px`-tall Apple squircle (`radius: 9`) nested cleanly inside the `30px` bar with `3px` vertical breathing room, audio-reactive border/aura boost (`beatBoost`), tight dynamic width (eliminating empty black gap), and hover-expanding micro transport controls (`Prev · Play/Pause · Next`).
+3. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Added a `MultiEffect`-blurred album artwork backdrop (`blur: 0.92`, `blurMax: 56`, `opacity: 0.28`) masked to the card radius plus a bass-reactive outer halo around the album artwork.
 
 ### Rollback Commands
-- `git -C ~/.config/quickshell checkout a3aa96a -- widgets/ActiveWindowPill.qml bar/Bar.qml widgets/NowBarPill.qml`
+- `git -C ~/.config/quickshell checkout a3aa96a -- widgets/ActiveWindowPill.qml bar/Bar.qml widgets/NowBarPill.qml widgets/MediaIslandPopup.qml`
 
 ---
 

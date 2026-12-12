@@ -304,12 +304,42 @@ PanelWindow {
         scale: 0.82 + (0.18 * root.animProgress)
         opacity: Math.min(1, root.animProgress * 1.5)
 
-        // Deep obsidian optical backing + subtle album art atmospheric glow
+        // Deep obsidian optical backing + blurred album art atmospheric glow
+        Rectangle {
+            id: cardBlurMask
+
+            anchors.fill: parent
+            radius: cardRect.radius
+            color: "black"
+            layer.enabled: true
+            visible: false
+            z: -2
+        }
+
         Rectangle {
             anchors.fill: parent
             radius: cardRect.radius
             color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.90), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.16 : 0.0))
+            z: -2
+        }
+
+        Image {
+            anchors.fill: parent
+            source: root.controller ? root.controller.artUrl : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: status === Image.Ready
+            opacity: 0.28
             z: -1
+            layer.enabled: true
+
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.92
+                blurMax: 56
+                maskEnabled: true
+                maskSource: cardBlurMask
+            }
         }
 
         // Subtle wave floor & vibing kitty companion riding beside controls
@@ -355,6 +385,15 @@ PanelWindow {
                 height: 104
                 anchors.verticalCenter: parent.verticalCenter
                 scale: coverMouse.pressed ? 0.96 : (coverMouse.containsMouse ? 1.02 : 1)
+
+                // Ambient bass-reactive album glow halo
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    radius: 16
+                    color: Theme.withAlpha(root.mediaAccent, (root.controller && root.controller.isPlaying && root.audioSync && root.audioSync.hasSignal) ? (0.14 + root.audioSync.bass * 0.22) : 0.08)
+                    z: -1
+                }
 
                 // Mask defining sharp rounded corners (Squircle 14px)
                 Rectangle {
