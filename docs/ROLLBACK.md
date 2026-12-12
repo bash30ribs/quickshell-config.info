@@ -4,6 +4,24 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-12 (Update 4) — Keep Awake (`IdleInhibitor`), `Super + V` Clipboard Bind, Snip Tile & Notification History
+
+### Changes Made
+1. **`~/.config/quickshell/services/PowerService.qml` & `bar/Bar.qml`**
+   - Added `keepAwake` state, `toggleKeepAwake()`, and `keepawake` IPC (`toggle`, `state`) to `PowerService.qml`, wired to Wayland `IdleInhibitor` in `bar/Bar.qml` to prevent idle sleep/lock when active.
+2. **`~/.config/quickshell/widgets/ControlCenterWidget.qml`**
+   - Refactored the DND/Blur toggle row into reusable `QuickControlChip` tiles in a 2×2 grid (`DND On / Alerts`, `Blur On / Off`, `Keep Awake`, `Snip Screen`), reducing file line count while adding Keep Awake and 1-click Snipping Tool access.
+3. **`~/.config/quickshell/notifications/Notifications.qml`**
+   - Added bounded in-memory notification history (`maxHistoryItems = 12`, zero disk growth) with `notifications` IPC methods `history()` and `clearHistory()`.
+4. **`~/.config/hypr/keybinds/utility.lua`**
+   - Bound `SUPER + V` to `"qs ipc call clipboard toggle"` for keyboard access to the Clipboard & Screenshot drawer.
+
+### Rollback Commands
+- `utility.lua`: remove `hl.bind("SUPER + V", ...)` and run `hyprctl reload`.
+- QuickShell: `git -C ~/.config/quickshell revert <commit>`.
+
+---
+
 ## 2026-12-12 (Update 3) — PowerMenu Two-Key Chords (`lk`, `lo`, `rt`, `po`)
 
 ### Changes Made

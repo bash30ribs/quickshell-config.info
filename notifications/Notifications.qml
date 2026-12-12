@@ -15,6 +15,8 @@ Item {
     property bool doNotDisturb: false
     property var liveRefs: ({
     })
+    property var historyList: []
+    readonly property int maxHistoryItems: 12
     property alias popupModel: popupModel
     readonly property int lowPopupDuration: 5000
     readonly property int normalPopupDuration: 8000
@@ -42,6 +44,7 @@ Item {
         // Keep Notification object alive in C++ engine
         notification.tracked = true;
         var snapshot = NotificationLogic.snapshotOf(notification);
+        root.recordHistory(snapshot);
         liveRefs[snapshot.originalId] = notification;
         notification.closed.connect(function() {
             if (root.liveRefs[snapshot.originalId] === notification)
@@ -70,6 +73,24 @@ Item {
         // Add new notification to top of list
         snapshot.remainingLifetime = 1;
         popupModel.insert(0, snapshot);
+    }
+
+    function recordHistory(snapshot) {
+        if (!snapshot)
+            return ;
+
+        var entry = {
+            "app": String(snapshot.app || "System"),
+            "summary": String(snapshot.summary || ""),
+            "body": String(snapshot.body || ""),
+            "urgency": snapshot.urgency || 1,
+            "timestamp": snapshot.timestamp || Date.now()
+        };
+        var next = [entry].concat(root.historyList || []);
+        if (next.length > root.maxHistoryItems)
+            next = next.slice(0, root.maxHistoryItems);
+
+        root.historyList = next;
     }
 
     function removePopupsByOriginalId(originalId) {
@@ -390,6 +411,15 @@ Item {
         }
 
         function ping() : string {
+            return "ok";
+        }
+
+        function history() : string {
+            return JSON.stringify(root.historyList || []);
+        }
+
+        function clearHistory() : string {
+            root.historyList = [];
             return "ok";
         }
 

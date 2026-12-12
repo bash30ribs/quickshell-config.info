@@ -179,6 +179,11 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    IdleInhibitor {
+        enabled: !!(root.powerService && root.powerService.keepAwake)
+        window: root
+    }
     exclusionMode: ExclusionMode.Auto
 
     // Panel anchors adapt cleanly across top, bottom, left, and right screen edges

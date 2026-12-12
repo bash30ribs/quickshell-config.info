@@ -107,9 +107,9 @@ Item {
                 return profileShort;
 
             if (root.hardwareService && root.hardwareService.cpuUsage > 0)
-                return profileShort + " " + root.hardwareService.cpuUsage + "%";
+                return profileShort + (root.powerService && root.powerService.keepAwake ? " ☕ " : " ") + root.hardwareService.cpuUsage + "%";
 
-            return profileShort;
+            return root.powerService && root.powerService.keepAwake ? (profileShort + " ☕") : profileShort;
         }
         active: usagePopup.open
         accentActive: root.isPerf
@@ -946,140 +946,62 @@ Item {
 
             }
 
-            // 5. Quick System Toggles: Do Not Disturb & Glass Blur
-            Row {
+            // 5. Compact 2x2 Quick System Toggles: DND, Blur, Keep Awake & Snip
+            Grid {
                 width: parent.width
-                spacing: 6
+                columns: 2
+                columnSpacing: 6
+                rowSpacing: 6
 
-                // Do Not Disturb Toggle
-                Rectangle {
-                    width: (parent.width - parent.spacing) / 2
-                    height: 30
-                    radius: 8
-                    color: root.dndEnabled ? Theme.withAlpha(Theme.accent, 0.18) : (dndHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035))
-                    border.width: 1
-                    border.color: root.dndEnabled ? Theme.withAlpha(Theme.accent, 0.5) : (dndHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
-                    antialiasing: true
-                    scale: dndMouse.pressed ? 0.965 : (dndHover.hovered ? 1.02 : 1)
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            text: root.dndEnabled ? "󰂛" : "󰂚"
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: 12
-                            color: root.dndEnabled ? Theme.accent : Theme.muted
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            text: root.dndEnabled ? "DND On" : "Alerts"
-                            font.family: Fonts.uiFont
-                            font.pixelSize: 10
-                            font.weight: root.dndEnabled ? Font.DemiBold : Font.Medium
-                            color: root.dndEnabled ? Theme.bright_foreground : Theme.foreground
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
+                QuickControlChip {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    isActive: root.dndEnabled
+                    icon: root.dndEnabled ? "󰂛" : "󰂚"
+                    label: root.dndEnabled ? "DND On" : "Alerts"
+                    onClicked: {
+                        root.dndEnabled = !root.dndEnabled;
+                        Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"]);
                     }
-
-                    HoverHandler {
-                        id: dndHover
-                    }
-
-                    MouseArea {
-                        id: dndMouse
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.dndEnabled = !root.dndEnabled;
-                            Quickshell.execDetached(["qs", "ipc", "call", "notifications", "toggleDnd"]);
-                        }
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 120
-                            easing.type: Easing.OutQuad
-                        }
-
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 140
-                        }
-
-                    }
-
                 }
 
-                // Compositor Glass Blur Toggle
-                Rectangle {
-                    width: (parent.width - parent.spacing) / 2
-                    height: 30
-                    radius: 8
-                    color: Theme.blurEnabled ? Theme.withAlpha(Theme.accent, 0.14) : (blurHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035))
-                    border.width: 1
-                    border.color: Theme.blurEnabled ? Theme.withAlpha(Theme.accent, 0.42) : (blurHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
-                    antialiasing: true
-                    scale: blurMouse.pressed ? 0.965 : (blurHover.hovered ? 1.02 : 1)
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Text {
-                            text: "󰂵"
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: 12
-                            color: Theme.blurEnabled ? Theme.accent : Theme.muted
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            text: Theme.blurEnabled ? "Blur On" : "Blur Off"
-                            font.family: Fonts.uiFont
-                            font.pixelSize: 10
-                            font.weight: Theme.blurEnabled ? Font.DemiBold : Font.Medium
-                            color: Theme.blurEnabled ? Theme.bright_foreground : Theme.foreground
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                    }
-
-                    HoverHandler {
-                        id: blurHover
-                    }
-
-                    MouseArea {
-                        id: blurMouse
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Theme.setBlurState(!Theme.blurEnabled)
-                    }
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 120
-                            easing.type: Easing.OutQuad
-                        }
-
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 140
-                        }
-
-                    }
-
+                QuickControlChip {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    isActive: Theme.blurEnabled
+                    icon: "󰂵"
+                    label: Theme.blurEnabled ? "Blur On" : "Blur Off"
+                    onClicked: Theme.setBlurState(!Theme.blurEnabled)
                 }
 
+                QuickControlChip {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    isActive: !!(root.powerService && root.powerService.keepAwake)
+                    icon: (root.powerService && root.powerService.keepAwake) ? "󰅶" : "󰒲"
+                    label: (root.powerService && root.powerService.keepAwake) ? "Awake On" : "Keep Awake"
+                    onClicked: {
+                        if (root.powerService)
+                            root.powerService.toggleKeepAwake();
+                    }
+                }
+
+                QuickControlChip {
+                    width: (parent.width - parent.columnSpacing) / 2
+                    isActive: false
+                    icon: Icons.camera
+                    label: "Snip Screen"
+                    onClicked: {
+                        root.toggle();
+                        snipDelayTimer.restart();
+                    }
+                }
+
+            }
+
+            Timer {
+                id: snipDelayTimer
+
+                interval: 180
+                repeat: false
+                onTriggered: Quickshell.execDetached(["qs", "ipc", "call", "snipping", "open"])
             }
 
             // 6. Mornye Glass Action Button: Activity Monitor
@@ -1191,6 +1113,71 @@ Item {
 
         }
 
+    }
+
+    component QuickControlChip: Rectangle {
+        id: qchip
+
+        property bool isActive: false
+        property string icon: ""
+        property string label: ""
+
+        signal clicked()
+
+        height: 30
+        radius: 8
+        color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.18) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035))
+        border.width: 1
+        border.color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.5) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+        antialiasing: true
+        scale: qchipMouse.pressed ? 0.965 : (qchipHover.hovered ? 1.02 : 1)
+
+        Row {
+            anchors.centerIn: parent
+            spacing: 6
+
+            Text {
+                text: qchip.icon
+                font.family: Icons.effectiveFont(text)
+                font.pixelSize: 12
+                color: qchip.isActive ? Theme.accent : Theme.muted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                text: qchip.label
+                font.family: Fonts.uiFont
+                font.pixelSize: 10
+                font.weight: qchip.isActive ? Font.DemiBold : Font.Medium
+                color: qchip.isActive ? Theme.bright_foreground : Theme.foreground
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+
+        HoverHandler {
+            id: qchipHover
+        }
+
+        MouseArea {
+            id: qchipMouse
+
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: qchip.clicked()
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 120
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 140
+            }
+        }
     }
 
 }

@@ -9,6 +9,7 @@ QtObject {
     property string uptime: ""
     // Power menu state
     property bool powerMenuOpen: false
+    property bool keepAwake: false
     // Power confirmation state
     property bool confirmOpen: false
     property string confirmAction: "" // "reboot" | "poweroff"
@@ -70,6 +71,11 @@ QtObject {
         refreshTimer.restart();
     }
 
+    function toggleKeepAwake() {
+        root.keepAwake = !root.keepAwake;
+        return root.keepAwake;
+    }
+
     function lockSession() {
         Quickshell.execDetached(["loginctl", "lock-session"]);
     }
@@ -126,6 +132,22 @@ QtObject {
         if (!uptimeProc.running)
             uptimeProc.running = true;
 
+    }
+
+    property IpcHandler keepAwakeIpc
+
+    keepAwakeIpc: IpcHandler {
+        target: "keepawake"
+
+        function toggle() : string {
+            var active = root.toggleKeepAwake();
+            Quickshell.execDetached(["qs", "ipc", "call", "osd", "trigger", active ? "󰅶" : "󰒲", active ? "Keep Awake: ON" : "Keep Awake: OFF"]);
+            return active ? "on" : "off";
+        }
+
+        function state() : string {
+            return root.keepAwake ? "on" : "off";
+        }
     }
 
     Component.onCompleted: root.refresh()
