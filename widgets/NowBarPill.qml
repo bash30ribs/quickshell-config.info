@@ -43,11 +43,15 @@ Item {
         if (hoveringBar || hoveringPopup) {
             hoverCloseTimer.stop();
             if (hoveringBar && root.pillActive && !mediaPopup.open) {
-                mediaPopup.hoverOpened = true;
-                mediaPopup.open = true;
+                if (!hoverOpenTimer.running)
+                    hoverOpenTimer.restart();
+
             }
-        } else if (mediaPopup.open && mediaPopup.hoverOpened) {
-            hoverCloseTimer.restart();
+        } else {
+            hoverOpenTimer.stop();
+            if (mediaPopup.open && mediaPopup.hoverOpened)
+                hoverCloseTimer.restart();
+
         }
     }
 
@@ -74,15 +78,27 @@ Item {
     scale: pillActive ? 1 : 0.88
 
     Timer {
+        id: hoverOpenTimer
+
+        interval: 75
+        repeat: false
+        onTriggered: {
+            if (root.isBarHovered && root.pillActive && !mediaPopup.open) {
+                mediaPopup.hoverOpened = true;
+                mediaPopup.open = true;
+            }
+        }
+    }
+
+    Timer {
         id: hoverCloseTimer
 
         interval: 1300
         repeat: false
         onTriggered: {
-            if (mediaPopup.open && mediaPopup.hoverOpened && !root.isBarHovered && !mediaPopup.popupHovered && !mediaPopup.isDraggingSeek) {
-                mediaPopup.hoverOpened = false;
+            if (mediaPopup.open && mediaPopup.hoverOpened && !root.isBarHovered && !mediaPopup.popupHovered && !mediaPopup.isDraggingSeek)
                 mediaPopup.open = false;
-            }
+
         }
     }
 
@@ -266,7 +282,7 @@ Item {
                     text: root.songTitle
                     font.family: Fonts.uiFont
                     font.pixelSize: Fonts.sizeRegular
-                    font.weight: mediaPopup.open ? Font.Bold : Font.Medium
+                    font.weight: Font.Medium
                     font.letterSpacing: 0.15
                     color: mediaPopup.open ? Theme.accent : (root.isPlaying ? Theme.bright_foreground : Theme.foreground)
                     elide: Text.ElideRight
@@ -274,7 +290,8 @@ Item {
 
                     Behavior on color {
                         ColorAnimation {
-                            duration: Appearance.animDurationNormal
+                            duration: 240
+                            easing.type: Easing.OutCubic
                         }
 
                     }
@@ -315,6 +332,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: function(mouse) {
                 if (mouse.button === Qt.LeftButton) {
+                    hoverOpenTimer.stop();
                     hoverCloseTimer.stop();
                     mediaPopup.toggle();
                 } else if (mouse.button === Qt.MiddleButton) {
@@ -340,7 +358,8 @@ Item {
 
         Behavior on color {
             ColorAnimation {
-                duration: 150
+                duration: 240
+                easing.type: Easing.OutCubic
             }
 
         }

@@ -202,10 +202,14 @@ PanelWindow {
         } else {
             grabDelayTimer.stop();
             focusGrab.active = false;
-            root.hoverOpened = false;
             openAnim.stop();
             closeAnim.restart();
         }
+    }
+    onAnimProgressChanged: {
+        if (!root.open && root.animProgress <= 0.001 && root.hoverOpened)
+            root.hoverOpened = false;
+
     }
     visible: open || animProgress > 0.001
     color: "transparent"
@@ -215,15 +219,22 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
-    NumberAnimation {
+    SequentialAnimation {
         id: openAnim
 
-        target: root
-        property: "animProgress"
-        from: root.animProgress
-        to: 1
-        duration: 280
-        easing.type: Easing.OutQuint
+        PauseAnimation {
+            duration: root.animProgress <= 0.001 ? 18 : 0
+        }
+
+        NumberAnimation {
+            target: root
+            property: "animProgress"
+            from: root.animProgress
+            to: 1
+            duration: 360
+            easing.type: Easing.OutQuart
+        }
+
     }
 
     NumberAnimation {
@@ -233,8 +244,8 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 0
-        duration: 200
-        easing.type: Easing.OutCubic
+        duration: 280
+        easing.type: Easing.InOutCubic
     }
 
     Connections {
@@ -302,8 +313,8 @@ PanelWindow {
         accentTint: root.mediaAccent
         active: false
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
-        scale: 0.94 + (0.06 * root.animProgress)
-        opacity: Math.min(1, root.animProgress * 1.45)
+        scale: 0.92 + (0.08 * root.animProgress)
+        opacity: root.animProgress
 
         HoverHandler {
             id: cardHover
@@ -351,7 +362,7 @@ PanelWindow {
             anchors.margins: 16
             spacing: 16
             z: 2
-            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.08) * 1.25))
+            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
 
             // 1. Album Artwork Thumbnail (Borderless look with crisp inner glass rim + corner source pip)
             Item {
@@ -918,8 +929,8 @@ PanelWindow {
         }
 
         transform: Translate {
-            y: Appearance.barIsTop ? (-10 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (10 * (1 - root.animProgress)) : 0)
-            x: Appearance.barIsLeft ? (-10 * (1 - root.animProgress)) : (Appearance.barIsRight ? (10 * (1 - root.animProgress)) : 0)
+            y: Appearance.barIsTop ? (-14 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (14 * (1 - root.animProgress)) : 0)
+            x: Appearance.barIsLeft ? (-14 * (1 - root.animProgress)) : (Appearance.barIsRight ? (14 * (1 - root.animProgress)) : 0)
         }
 
     }

@@ -4,6 +4,20 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 11) — Smooth Hover Open/Close Animation on Media Island & Bar Pill
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Replaced abrupt early-spike fade (`animProgress * 1.45` + `280ms OutQuint`) with a `16-18ms` buffer-map sync pause followed by `360ms OutQuart` open / `280ms InOutCubic` close driving true `0 -> 1` opacity, `0.92 -> 1.0` scale, `-14px -> 0` subpixel slide, and `0.14..1.0` staggered inner content reveal.
+   - Deferred `hoverOpened = false` cleanup until `closeAnim` reaches `animProgress <= 0.001` so the hover mask never resets mid-fade.
+2. **`~/.config/quickshell/widgets/NowBarPill.qml`**
+   - Added `hoverOpenTimer` (`75ms` hover intent settle), removed dynamic `Font.Medium -> Font.Bold` weight toggling on open (eliminating text width jump), and eased bar pill/title color transitions (`240ms OutCubic`).
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 237c409 -- widgets/MediaIslandPopup.qml widgets/NowBarPill.qml`
+
+---
+
 ## 2026-12-13 (Update 10) — Borderless Bar Song Title & 1.3s Hover Media Island Popup
 
 ### Changes Made
