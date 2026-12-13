@@ -155,6 +155,9 @@ PanelWindow {
     // Interactive scrubbing state
     property bool isDraggingSeek: false
     property real dragProgress: 0
+    // Hover-driven preview state
+    property bool hoverOpened: false
+    readonly property bool popupHovered: cardHover.hovered
     // Bouncy morph transition (State A -> State B)
     property real animProgress: 0
     property color mediaAccent: (root.controller && root.controller.hasAlbumColors) ? root.controller.albumAccent : Theme.accent
@@ -170,9 +173,11 @@ PanelWindow {
 
     function toggle() {
         if (Date.now() - root.lastClearedTime < 250) {
+            root.hoverOpened = false;
             root.open = false;
             return ;
         }
+        root.hoverOpened = false;
         root.open = !root.open;
     }
 
@@ -197,6 +202,7 @@ PanelWindow {
         } else {
             grabDelayTimer.stop();
             focusGrab.active = false;
+            root.hoverOpened = false;
             openAnim.stop();
             closeAnim.restart();
         }
@@ -244,7 +250,7 @@ PanelWindow {
 
         interval: 150
         onTriggered: {
-            if (root.open)
+            if (root.open && !root.hoverOpened)
                 focusGrab.active = true;
 
         }
@@ -255,6 +261,12 @@ PanelWindow {
         bottom: true
         left: true
         right: true
+    }
+
+    Item {
+        id: outsideMaskItem
+
+        anchors.fill: parent
     }
 
     HyprlandFocusGrab {
@@ -292,6 +304,10 @@ PanelWindow {
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
         scale: 0.94 + (0.06 * root.animProgress)
         opacity: Math.min(1, root.animProgress * 1.45)
+
+        HoverHandler {
+            id: cardHover
+        }
 
         // Lightweight strictly-rounded atmospheric tint (lets HyprGlass refract cleanly with zero corner bleed or blur lag)
         Rectangle {
@@ -906,6 +922,10 @@ PanelWindow {
             x: Appearance.barIsLeft ? (-10 * (1 - root.animProgress)) : (Appearance.barIsRight ? (10 * (1 - root.animProgress)) : 0)
         }
 
+    }
+
+    mask: Region {
+        item: root.hoverOpened ? cardRect : outsideMaskItem
     }
 
     Behavior on mediaAccent {

@@ -4,6 +4,21 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 10) — Borderless Bar Song Title & 1.3s Hover Media Island Popup
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/NowBarPill.qml`**
+   - Removed the outer box border, opaque dark gradient backdrop, and top specular line so the song blends seamlessly into the top bar like a native `BarButton`.
+   - Removed inline artist text and inline hover transport expansion so only the album icon, song title, and subtle bottom progress hairline display in the bar.
+   - Added automatic hover-to-open for `MediaIslandPopup`, keeping it open while hovered on the pill or popup and auto-closing `1.3s` after the cursor leaves.
+2. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Exposed `popupHovered` via `HoverHandler`, added `hoverOpened` state so hover previews remain click-through outside `cardRect` without stealing focus.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 0f3a528 -- widgets/NowBarPill.qml widgets/MediaIslandPopup.qml`
+
+---
+
 ## 2026-12-13 (Update 9) — Redesign Media Island Popup & Soften Ongoing Song Animations
 
 ### Changes Made
