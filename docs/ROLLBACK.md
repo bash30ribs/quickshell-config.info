@@ -4,6 +4,23 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 13) — Borderless Bar Widgets, Glyph Glow & Smooth 1.3s Hover Popups
+
+### Changes Made
+1. **`~/.config/quickshell/components/BarButton.qml`**, **`widgets/BatteryWidget.qml`**, **`widgets/ClockWidget.qml`**, & **`widgets/WorkspacesWidget.qml`**
+   - Removed background hover/active highlight boxes and borders on all bar items (`color: "transparent"`, `border.width: 0`, constant `Font.Medium` weight), replacing them with pure glyph/text `MultiEffect` `Theme.accent` luminescence when active or hovered.
+   - Exposed `isHovered` on `BarButton`, `batButton`, and `verticalClockButton`.
+2. **`~/.config/quickshell/components/PopupCard.qml`**, **`theme/Appearance.qml`**, & **`widgets/MediaIslandPopup.qml`**
+   - Added centralized `hoverOpenTimer` (`75ms`) and `hoverCloseTimer` (`1300ms` after cursor leaves anchor & card) with click-through `Region` masking while hovered open and mutual exclusion (`Appearance.closeOtherBarPopups`).
+   - Unified all bar popups to the smooth slide-down reveal (`18ms` buffer sync pause + `360ms OutQuart` open / `280ms InOutCubic` close, `-20px -> 0`, `0.96 -> 1.0` scale, `1:1` opacity).
+3. **`~/.config/quickshell/widgets/{Audio,Bluetooth,Monitor,Network,ControlCenter}Widget.qml`**
+   - Triggered service refresh/scan on `onOpenChanged` when opened via hover; added `preventAutoClose` while entering a Wi-Fi password or QR view in `NetworkWidget`.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 69f6547 -- theme/Appearance.qml components/BarButton.qml components/PopupCard.qml widgets/BatteryWidget.qml widgets/ClockWidget.qml widgets/WorkspacesWidget.qml widgets/AudioWidget.qml widgets/BluetoothWidget.qml widgets/MonitorWidget.qml widgets/NetworkWidget.qml widgets/ControlCenterWidget.qml widgets/MediaIslandPopup.qml`
+
+---
+
 ## 2026-12-13 (Update 12) — Text-Only Playing Glow in Bar & Control Center-Matched Borderless Media Popup
 
 ### Changes Made

@@ -159,6 +159,11 @@ Item {
             if (root.hardwareService)
                 root.hardwareService.menuOpen = usagePopup.open;
 
+            if (usagePopup.open) {
+                root.hardwareService.refresh();
+                root.powerService.refresh();
+                dndSettingsFile.reload();
+            }
         }
 
         Column {
@@ -879,16 +884,17 @@ Item {
                 border.width: 1
                 border.color: Qt.rgba(1, 1, 1, 0.07)
                 visible: samples.length >= 2
-
                 onSamplesChanged: {
                     if (usagePopup.open)
                         sparkCanvas.requestPaint();
+
                 }
 
                 Connections {
                     function onOpenChanged() {
                         if (usagePopup.open)
                             sparkCanvas.requestPaint();
+
                     }
 
                     target: usagePopup
@@ -910,7 +916,6 @@ Item {
                         var grad = ctx.createLinearGradient(0, 0, 0, height);
                         grad.addColorStop(0, Theme.withAlpha(Theme.accent, 0.38));
                         grad.addColorStop(1, Theme.withAlpha(Theme.accent, 0.02));
-
                         ctx.beginPath();
                         ctx.moveTo(0, height);
                         for (var i = 0; i < pts.length; i++) {
@@ -922,7 +927,6 @@ Item {
                         ctx.closePath();
                         ctx.fillStyle = grad;
                         ctx.fill();
-
                         ctx.beginPath();
                         for (var j = 0; j < pts.length; j++) {
                             var lx = j * stepX;
@@ -935,7 +939,6 @@ Item {
                         ctx.strokeStyle = Theme.accent;
                         ctx.lineWidth = 1.6;
                         ctx.stroke();
-
                         // Live leading dot
                         var lastX = (pts.length - 1) * stepX;
                         var lastY = height - Math.max(2, (Math.min(100, pts[pts.length - 1]) / 100) * (height - 3));
@@ -945,6 +948,7 @@ Item {
                         ctx.fill();
                     }
                 }
+
             }
 
             // 4. Refined Peak Process Chip
@@ -1061,6 +1065,7 @@ Item {
                     onClicked: {
                         if (root.powerService)
                             root.powerService.toggleKeepAwake();
+
                     }
                 }
 
@@ -1233,6 +1238,7 @@ Item {
                 color: qchip.isActive ? Theme.bright_foreground : Theme.foreground
                 anchors.verticalCenter: parent.verticalCenter
             }
+
         }
 
         HoverHandler {
@@ -1252,13 +1258,16 @@ Item {
                 duration: 120
                 easing.type: Easing.OutQuad
             }
+
         }
 
         Behavior on color {
             ColorAnimation {
                 duration: 140
             }
+
         }
+
     }
 
 }

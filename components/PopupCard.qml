@@ -18,6 +18,11 @@ PanelWindow {
     property bool showDefaultHeader: true
     property double lastClearedTime: 0
     property int keyboardFocus: WlrKeyboardFocus.None
+    property bool hoverEnabledOpen: true
+    property bool preventAutoClose: false
+    property bool hoverOpened: false
+    readonly property bool anchorHovered: !!(root.anchorItem && root.anchorItem.isHovered)
+    readonly property bool popupHovered: cardHover.hovered
     readonly property bool isCardActive: root.open
     default property alias content: bodyContainer.data
     // Calculate card position relative to anchorItem across all 4 bar edges
@@ -29,29 +34,69 @@ PanelWindow {
     readonly property real cardX: popupPos.x
     readonly property real cardY: popupPos.y
 
+    function syncHoverState() {
+        if (!root.hoverEnabledOpen)
+            return ;
+
+        var hoveringBar = root.anchorHovered;
+        var hoveringPopup = root.popupHovered || root.preventAutoClose;
+        if (hoveringBar || hoveringPopup) {
+            hoverCloseTimer.stop();
+            if (hoveringBar && !root.open) {
+                if (!hoverOpenTimer.running)
+                    hoverOpenTimer.restart();
+
+            }
+        } else {
+            hoverOpenTimer.stop();
+            if (root.open && root.hoverOpened)
+                hoverCloseTimer.restart();
+
+        }
+    }
+
     function toggle() {
+        hoverOpenTimer.stop();
+        hoverCloseTimer.stop();
         if (Date.now() - root.lastClearedTime < 250) {
             root.closeAnimated();
             return ;
         }
-        if (root.open) {
+        root.hoverOpened = false;
+        if (root.open)
             root.closeAnimated();
-        } else {
+        else
             root.open = true;
-            closeAnim.stop();
-            openAnim.restart();
-        }
     }
 
     function closeAnimated() {
+        hoverOpenTimer.stop();
+        hoverCloseTimer.stop();
         if (!root.open && root.animProgress <= 0.001)
             return ;
 
         root.open = false;
-        openAnim.stop();
-        closeAnim.restart();
     }
 
+    onAnchorHoveredChanged: root.syncHoverState()
+    onPopupHoveredChanged: root.syncHoverState()
+    onPreventAutoCloseChanged: root.syncHoverState()
+    onOpenChanged: {
+        if (root.open) {
+            hoverCloseTimer.stop();
+            Appearance.closeOtherBarPopups(root);
+            closeAnim.stop();
+            openAnim.restart();
+        } else {
+            openAnim.stop();
+            closeAnim.restart();
+        }
+    }
+    onAnimProgressChanged: {
+        if (!root.open && root.animProgress <= 0.001 && root.hoverOpened)
+            root.hoverOpened = false;
+
+    }
     visible: root.open || animProgress > 0.001
     color: "transparent"
     screen: (root.anchorItem && root.anchorItem.QsWindow && root.anchorItem.QsWindow.window) ? root.anchorItem.QsWindow.window.screen : null
@@ -60,16 +105,47 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.open ? root.keyboardFocus : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
-    NumberAnimation {
+    Timer {
+        id: hoverOpenTimer
+
+        interval: 75
+        repeat: false
+        onTriggered: {
+            if (root.hoverEnabledOpen && root.anchorHovered && !root.open) {
+                root.hoverOpened = true;
+                root.open = true;
+            }
+        }
+    }
+
+    Timer {
+        id: hoverCloseTimer
+
+        interval: 1300
+        repeat: false
+        onTriggered: {
+            if (root.open && root.hoverOpened && !root.anchorHovered && !root.popupHovered && !root.preventAutoClose)
+                root.open = false;
+
+        }
+    }
+
+    SequentialAnimation {
         id: openAnim
 
-        target: root
-        property: "animProgress"
-        from: root.animProgress
-        to: 1
-        duration: 240
-        easing.type: Easing.OutBack
-        easing.overshoot: 1.12
+        PauseAnimation {
+            duration: root.animProgress <= 0.001 ? 18 : 0
+        }
+
+        NumberAnimation {
+            target: root
+            property: "animProgress"
+            from: root.animProgress
+            to: 1
+            duration: 360
+            easing.type: Easing.OutQuart
+        }
+
     }
 
     NumberAnimation {
@@ -79,15 +155,23 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 0
-        duration: 160
-        easing.type: Easing.OutCubic
+        duration: 280
+        easing.type: Easing.InOutCubic
     }
 
     Connections {
         function onCloseBarPopups() {
-            if (root.open)
+            if (root.open) {
+                root.hoverOpened = false;
                 root.closeAnimated();
+            }
+        }
 
+        function onCloseOtherBarPopups(source) {
+            if (source !== root && root.open) {
+                hoverCloseTimer.stop();
+                root.closeAnimated();
+            }
         }
 
         target: Appearance
@@ -98,6 +182,12 @@ PanelWindow {
         bottom: true
         left: true
         right: true
+    }
+
+    Item {
+        id: outsideMaskItem
+
+        anchors.fill: parent
     }
 
     HyprlandFocusGrab {
@@ -140,9 +230,13 @@ PanelWindow {
         width: root.contentWidth
         height: root.contentHeight
         radius: Appearance.popupRadius > 0 ? Appearance.popupRadius : 14
-        opacity: Math.min(1, root.animProgress * 1.5)
-        scale: 0.88 + 0.12 * root.animProgress
+        opacity: root.animProgress
+        scale: 0.96 + (0.04 * root.animProgress)
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsLeft ? Item.Left : (Appearance.barIsRight ? Item.Right : Item.Top))
+
+        HoverHandler {
+            id: cardHover
+        }
 
         // Prevent clicks inside the card from closing the popup
         MouseArea {
@@ -158,6 +252,7 @@ PanelWindow {
             id: headerRect
 
             visible: root.showDefaultHeader
+            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -204,6 +299,7 @@ PanelWindow {
         Item {
             id: bodyContainer
 
+            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
             anchors.top: root.showDefaultHeader ? headerRect.bottom : parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -212,10 +308,14 @@ PanelWindow {
         }
 
         transform: Translate {
-            x: (1 - root.animProgress) * (Appearance.barIsLeft ? -14 : (Appearance.barIsRight ? 14 : 0))
-            y: (1 - root.animProgress) * (Appearance.barIsTop ? -14 : (Appearance.barIsBottom ? 14 : 0))
+            x: (1 - root.animProgress) * (Appearance.barIsLeft ? -20 : (Appearance.barIsRight ? 20 : 0))
+            y: (1 - root.animProgress) * (Appearance.barIsTop ? -20 : (Appearance.barIsBottom ? 20 : 0))
         }
 
+    }
+
+    mask: Region {
+        item: root.hoverOpened ? cardRect : outsideMaskItem
     }
 
 }

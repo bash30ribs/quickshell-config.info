@@ -102,30 +102,17 @@ Item {
     Rectangle {
         id: verticalClockButton
 
+        readonly property bool isHovered: vertClockMouse.containsMouse
+
         visible: Appearance.barIsVertical
         anchors.fill: parent
         radius: Appearance.buttonRadius > 0 ? Appearance.radiusMedium : 8
+        clip: false
         antialiasing: true
-        scale: vertClockMouse.pressed ? 0.96 : (vertClockMouse.containsMouse ? 1.025 : 1)
-        color: {
-            if (clockPopup.open)
-                return Theme.withAlpha(Theme.accent, 0.22);
-
-            if (vertClockMouse.containsMouse)
-                return Theme.withAlpha(Theme.accent, 0.12);
-
-            return Theme.withAlpha(Theme.glassCrest, 0.08);
-        }
-        border.width: 1
-        border.color: {
-            if (clockPopup.open)
-                return Theme.accent;
-
-            if (vertClockMouse.containsMouse)
-                return Theme.withAlpha(Theme.glassCrest, 0.45);
-
-            return Theme.withAlpha(Theme.glassBorderColor, 0.28);
-        }
+        scale: vertClockMouse.pressed ? 0.96 : 1
+        color: "transparent"
+        border.width: 0
+        border.color: "transparent"
 
         Column {
             id: vertClockCol
@@ -173,22 +160,8 @@ Item {
 
         Behavior on scale {
             NumberAnimation {
-                duration: 90
-                easing.type: Easing.OutQuad
-            }
-
-        }
-
-        Behavior on color {
-            ColorAnimation {
                 duration: 140
-            }
-
-        }
-
-        Behavior on border.color {
-            ColorAnimation {
-                duration: 140
+                easing.type: Easing.OutCubic
             }
 
         }
@@ -199,6 +172,11 @@ Item {
         id: clockPopup
 
         anchorItem: Appearance.barIsVertical ? verticalClockButton : clockButton
+        onOpenChanged: {
+            if (clockPopup.open)
+                root.goToToday();
+
+        }
         showDefaultHeader: false
         contentWidth: 380
         contentHeight: 375

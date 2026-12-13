@@ -84,6 +84,14 @@ Item {
         showDefaultHeader: false
         contentWidth: 330
         contentHeight: root.service.bluetoothEnabled ? 340 : 110
+        onOpenChanged: {
+            if (btPopup.open) {
+                root.service.refresh();
+                if (root.service.bluetoothEnabled)
+                    root.service.scan();
+
+            }
+        }
 
         Binding {
             target: root.service

@@ -2,6 +2,7 @@ import "../components"
 import "../services"
 import "../theme"
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Item {
@@ -32,24 +33,72 @@ Item {
     Rectangle {
         id: batButton
 
+        readonly property bool isHovered: batMouse.containsMouse
+
         implicitHeight: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Appearance.barButtonHeight
         implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, contentContainer.implicitWidth + (Appearance.buttonPadding * 2))
         width: implicitWidth
         height: implicitHeight
         radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusMedium : Appearance.buttonRadius) : 8
+        clip: false
         antialiasing: true
-        scale: batMouse.pressed ? 0.96 : (batMouse.containsMouse ? 1.025 : 1)
-        color: {
-            if (batPopup.open)
-                return Theme.withAlpha(Theme.accent, 0.18);
-
-            if (batMouse.containsMouse)
-                return Theme.withAlpha(Theme.accent, 0.1);
-
-            return "transparent";
-        }
+        scale: batMouse.pressed ? 0.96 : 1
+        color: "transparent"
         border.width: 0
         border.color: "transparent"
+
+        // Pure glyph-only luminous aura behind battery readout when charging/hovered/open
+        Row {
+            anchors.centerIn: parent
+            visible: !root.isVertical && opacity > 0.01
+            spacing: 2
+            z: -1
+            opacity: (batPopup.open || batButton.isHovered) ? (batPopup.open ? 0.88 : 0.65) : (root.isCharging ? 0.36 : 0)
+            layer.enabled: opacity > 0.01
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: capText.text
+                font.family: Fonts.uiFont
+                font.pixelSize: Fonts.sizeRegular
+                font.weight: Fonts.weightDemiBold
+                color: Theme.accent
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !root.isCharging
+                text: "%"
+                font.family: Fonts.uiFont
+                font.pixelSize: Fonts.sizeRegular
+                font.weight: Fonts.weightDemiBold
+                color: Theme.accent
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.isCharging
+                text: Icons.electricBolt
+                font.family: Icons.effectiveFont(text)
+                font.pixelSize: Fonts.sizeRegular + 1
+                color: Theme.accent
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 260
+                    easing.type: Easing.OutCubic
+                }
+
+            }
+
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.65
+                blurMax: 12
+            }
+
+        }
 
         // ── Horizontal Layout ──
         Row {
@@ -159,16 +208,8 @@ Item {
 
         Behavior on scale {
             NumberAnimation {
-                duration: batMouse.pressed ? 70 : 180
-                easing.type: batMouse.pressed ? Easing.OutQuad : Easing.OutBack
-                easing.overshoot: batMouse.pressed ? 1 : 1.25
-            }
-
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animDurationNormal
+                duration: batMouse.pressed ? 70 : 160
+                easing.type: Easing.OutCubic
             }
 
         }
@@ -182,6 +223,9 @@ Item {
         onOpenChanged: {
             if (root.batteryService)
                 root.batteryService.menuOpen = batPopup.open;
+
+            if (batPopup.open && root.batteryService)
+                root.batteryService.refresh();
 
         }
         showDefaultHeader: false

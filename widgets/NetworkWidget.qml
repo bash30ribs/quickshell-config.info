@@ -78,8 +78,14 @@ Item {
         contentWidth: 360
         contentHeight: root.showQrView ? 420 : (root.showPasswordInput ? 525 : (root.service.isEthernet ? 520 : 470))
         keyboardFocus: root.showPasswordInput ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        preventAutoClose: root.showPasswordInput || root.showQrView
         onOpenChanged: {
-            if (!open) {
+            if (open) {
+                root.service.refresh();
+                root.service.scanWifi();
+                root.showPasswordInput = false;
+                root.showQrView = false;
+            } else {
                 pwInput.focus = false;
                 root.showPasswordInput = false;
                 pwInput.text = "";

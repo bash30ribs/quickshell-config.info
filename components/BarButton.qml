@@ -1,5 +1,6 @@
 import "../theme"
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 
 Rectangle {
@@ -15,6 +16,7 @@ Rectangle {
     property int iconSize: Icons.sizeNormal
     property int textSize: Fonts.sizeRegular
     property bool vertical: Appearance.barIsVertical
+    readonly property bool isHovered: mouseArea.containsMouse
     readonly property int buttonSize: root.vertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Appearance.barThickness - 10)
 
     signal clicked()
@@ -24,21 +26,63 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: Appearance.buttonRadius > 0 ? (root.vertical ? Appearance.radiusSmall : Appearance.buttonRadius) : 8
+    clip: false
     antialiasing: true
-    // Spring hover elevation & press compression (matching GlassButton)
-    scale: mouseArea.pressed ? 0.96 : (mouseArea.containsMouse ? 1.025 : 1)
-    // Borderless bar button: clean transparent resting state, soft frosted glass highlight on hover, subtle translucent accent wash when active
-    color: {
-        if (root.active)
-            return Theme.withAlpha(Theme.accent, 0.18);
-
-        if (mouseArea.containsMouse)
-            return Theme.withAlpha(Theme.accent, 0.1);
-
-        return "transparent";
-    }
+    // Borderless bar item: zero background/border highlight box on hover or active
+    scale: mouseArea.pressed ? 0.96 : 1
+    color: "transparent"
     border.width: 0
     border.color: "transparent"
+
+    // Pure glyph-only luminous aura behind icon & text when active/hovered
+    Grid {
+        id: glowGrid
+
+        anchors.centerIn: parent
+        columns: contentGrid.columns
+        columnSpacing: contentGrid.columnSpacing
+        rowSpacing: contentGrid.rowSpacing
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
+        z: -1
+        opacity: (root.isHovered || root.active) ? (root.active ? 0.88 : 0.65) : (root.accentActive ? 0.36 : 0)
+        visible: opacity > 0.01
+        layer.enabled: opacity > 0.01
+
+        Text {
+            visible: root.icon.length > 0
+            text: root.icon
+            font.family: Icons.effectiveFont(root.icon)
+            font.pixelSize: root.iconSize
+            color: Theme.accent
+        }
+
+        Text {
+            visible: !root.vertical && root.text.length > 0
+            text: root.text
+            font.family: Fonts.uiFont
+            font.pixelSize: root.textSize
+            font.weight: Font.Medium
+            font.letterSpacing: 0.15
+            horizontalAlignment: Text.AlignHCenter
+            color: Theme.accent
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 260
+                easing.type: Easing.OutCubic
+            }
+
+        }
+
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blur: 0.65
+            blurMax: 12
+        }
+
+    }
 
     Grid {
         id: contentGrid
@@ -79,11 +123,10 @@ Rectangle {
             text: root.text
             font.family: Fonts.uiFont
             font.pixelSize: root.textSize
-            font.bold: root.active
-            font.weight: root.active ? Font.Bold : Font.Medium
+            font.weight: Font.Medium
             font.letterSpacing: 0.15
             horizontalAlignment: Text.AlignHCenter
-            color: root.active ? Theme.accent : Theme.bright_foreground
+            color: (root.active || root.accentActive || root.isHovered) ? Theme.bright_foreground : ((root.customColor.a > 0) ? root.customColor : Theme.foreground)
 
             Behavior on color {
                 ColorAnimation {
@@ -107,16 +150,8 @@ Rectangle {
 
     Behavior on scale {
         NumberAnimation {
-            duration: mouseArea.pressed ? 70 : 185
-            easing.type: mouseArea.pressed ? Easing.OutQuad : Easing.OutBack
-            easing.overshoot: mouseArea.pressed ? 1 : 1.25
-        }
-
-    }
-
-    Behavior on color {
-        ColorAnimation {
-            duration: 130
+            duration: mouseArea.pressed ? 70 : 160
+            easing.type: Easing.OutCubic
         }
 
     }

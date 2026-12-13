@@ -58,16 +58,8 @@ Item {
                 width: root.isVertical ? root.capsuleThickness : (isActive ? Appearance.workspacesActiveCapsuleWidth : Appearance.workspacesCapsuleWidth)
                 radius: Math.min(width, height) / 2
                 antialiasing: true
-                scale: wsMouse.pressed ? 0.94 : (wsMouse.containsMouse ? 1.06 : 1)
-                color: {
-                    if (isActive)
-                        return Theme.accent;
-
-                    if (wsMouse.containsMouse)
-                        return Theme.withAlpha(Theme.accent, 0.2);
-
-                    return "transparent";
-                }
+                scale: wsMouse.pressed ? 0.94 : 1
+                color: isActive ? Theme.accent : "transparent"
                 border.width: 0
                 border.color: "transparent"
 
@@ -81,7 +73,7 @@ Item {
                     radius: width / 2
                     visible: opacity > 0.01 && !wsCapsule.hasCustomInactiveIcon
                     color: Theme.bright_foreground
-                    opacity: wsCapsule.isActive ? 0 : (wsCapsule.isOccupied ? 0.95 : 0.4)
+                    opacity: wsCapsule.isActive ? 0 : (wsMouse.containsMouse ? 0.92 : (wsCapsule.isOccupied ? 0.95 : 0.4))
                     antialiasing: true
 
                     Behavior on opacity {

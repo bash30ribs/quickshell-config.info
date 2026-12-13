@@ -196,6 +196,7 @@ PanelWindow {
 
     onOpenChanged: {
         if (root.open) {
+            Appearance.closeOtherBarPopups(root);
             closeAnim.stop();
             openAnim.restart();
             grabDelayTimer.restart();
@@ -251,6 +252,12 @@ PanelWindow {
     Connections {
         function onCloseBarPopups() {
             root.open = false;
+        }
+
+        function onCloseOtherBarPopups(source) {
+            if (source !== root && root.open)
+                root.open = false;
+
         }
 
         target: Appearance

@@ -75,10 +75,12 @@ Item {
     Connections {
         function onOpenChanged() {
             root.service.menuOpen = audioPopup.open;
-            if (audioPopup.open)
+            if (audioPopup.open) {
+                root.service.refresh();
                 root.service.inhibitOsd(2500);
-            else
+            } else {
                 root.service.inhibitOsd(1500);
+            }
         }
 
         target: audioPopup

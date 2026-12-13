@@ -38,10 +38,12 @@ Item {
     Connections {
         function onOpenChanged() {
             root.service.menuOpen = monPopup.open;
-            if (monPopup.open)
+            if (monPopup.open) {
+                root.service.refresh();
                 root.service.inhibitOsd(2500);
-            else
+            } else {
                 root.service.inhibitOsd(1500);
+            }
         }
 
         target: monPopup

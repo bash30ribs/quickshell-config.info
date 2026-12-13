@@ -246,6 +246,7 @@ QtObject {
     property int animDurationSpring: 320
 
     signal closeBarPopups()
+    signal closeOtherBarPopups(var source)
 
     function computeBarScreenOrigin(anchorItem, fallbackW, fallbackH) {
         if (!anchorItem)
