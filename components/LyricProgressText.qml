@@ -17,7 +17,7 @@ Item {
     property color themeColor: Theme.accent
     property color posterColor: Theme.accent
     property bool hasPosterColor: false
-    property real glowStrength: 0.68
+    property real glowStrength: 0
     // Smoothly track 500ms MPRIS progress ticks while snapping immediately on seeks or track changes
     property real smoothProgress: 0
     readonly property real activeFraction: root.playing ? Math.max(0.08, Math.min(1, root.smoothProgress)) : 0
@@ -65,12 +65,12 @@ Item {
         easing.type: Easing.Linear
     }
 
-    // Hidden glyph shape mask matching exact rendered layout
+    // Hidden glyph shape mask matching exact bounding box & alignment of rendered text
     Text {
         id: glyphMask
 
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
+        anchors.fill: parent
+        verticalAlignment: Text.AlignVCenter
         text: root.text
         font.family: root.fontFamily
         font.pixelSize: root.pixelSize
@@ -109,8 +109,8 @@ Item {
 
             layer.effect: MultiEffect {
                 blurEnabled: true
-                blur: 0.65
-                blurMax: 12
+                blur: 0.28
+                blurMax: 4
             }
 
         }
@@ -125,12 +125,12 @@ Item {
 
     }
 
-    // Base text (calm bar text when paused, soft unplayed tone while playing)
+    // Base text (calm bar text when paused, crisp foreground while playing)
     Text {
         id: baseText
 
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
+        anchors.fill: parent
+        verticalAlignment: Text.AlignVCenter
         text: root.text
         font.family: root.fontFamily
         font.pixelSize: root.pixelSize
@@ -178,9 +178,9 @@ Item {
 
             Rectangle {
                 anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
                 width: Math.max(1, root.textPixelWidth)
-                height: Math.max(1, baseText.height + 6)
 
                 gradient: Gradient {
                     orientation: Gradient.Horizontal

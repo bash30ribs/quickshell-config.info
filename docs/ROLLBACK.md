@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-14 (Update 16) — Minimalist Crisp Song Title Coloring (Reduced Glow)
+
+### Changes Made
+1. **`~/.config/quickshell/components/LyricProgressText.qml`** & **`widgets/NowBarPill.qml`**
+   - Aligned `glyphMask` and `baseText` bounding boxes identically (`anchors.fill: parent`, `verticalAlignment: Text.AlignVCenter`) to eliminate vertical mask stretch/doubling, and set `glowStrength: 0` so only the crisp song letters fill cleanly with the Theme + Poster gradient.
+2. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Restored the popup track title to plain crisp `Theme.bright_foreground` `Text`, keeping the minimalist Theme + Poster color accent on the scrubber bar.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout b7823ea -- components/LyricProgressText.qml widgets/NowBarPill.qml widgets/MediaIslandPopup.qml`
+
+---
+
 ## 2026-12-14 (Update 15) — Progressive Theme & Poster Color Sweep Across Song Title
 
 ### Changes Made

@@ -275,11 +275,11 @@ Item {
                     progress: root.trackProgress
                     playing: root.isPlaying
                     baseColor: Theme.foreground
-                    unplayedColor: Qt.rgba(1, 1, 1, 0.74)
+                    unplayedColor: Theme.bright_foreground
                     themeColor: Theme.accent
                     posterColor: root.mediaAccent
                     hasPosterColor: !!(root.effectiveController && root.effectiveController.hasAlbumColors)
-                    glowStrength: (root.isBarHovered || mediaPopup.open) ? 0.88 : 0.62
+                    glowStrength: 0
                 }
 
             }

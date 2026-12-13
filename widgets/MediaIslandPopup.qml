@@ -456,22 +456,15 @@ PanelWindow {
                     width: parent.width
                     spacing: 2
 
-                    LyricProgressText {
+                    Text {
                         width: parent.width
-                        height: Fonts.scale(18)
                         text: root.controller && root.controller.title ? root.controller.title : "No Media"
-                        fontFamily: Fonts.uiFont
-                        pixelSize: Fonts.scale(13.5)
-                        fontWeight: Fonts.weightBold
-                        letterSpacing: 0.1
-                        progress: root.isDraggingSeek ? root.dragProgress : (root.controller ? root.controller.progress : 0)
-                        playing: !!(root.controller && root.controller.isPlaying)
-                        baseColor: Theme.bright_foreground
-                        unplayedColor: Qt.rgba(1, 1, 1, 0.78)
-                        themeColor: Theme.accent
-                        posterColor: root.mediaAccent
-                        hasPosterColor: !!(root.controller && root.controller.hasAlbumColors)
-                        glowStrength: 0.45
+                        font.family: Fonts.uiFont
+                        font.pixelSize: Fonts.scale(13.5)
+                        font.weight: Fonts.weightBold
+                        color: Theme.bright_foreground
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
                     }
 
                     Text {
