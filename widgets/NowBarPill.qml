@@ -154,11 +154,11 @@ Item {
 
         anchors.fill: parent
         radius: pillRadius
-        clip: true
+        clip: false
         antialiasing: true
-        scale: pillMouse.pressed ? 0.965 : 1
+        scale: 1
         transformOrigin: Item.Center
-        color: mediaPopup.open ? Theme.withAlpha(Theme.accent, 0.16) : (root.isBarHovered ? Theme.withAlpha(Theme.accent, 0.09) : "transparent")
+        color: "transparent"
         border.color: "transparent"
         border.width: 0
 
@@ -194,7 +194,8 @@ Item {
                         text: "󰝚"
                         font.family: Icons.effectiveFont("󰝚")
                         font.pixelSize: Fonts.scale(11)
-                        color: mediaPopup.open ? Theme.accent : Theme.bright_foreground
+                        color: root.isPlaying ? Theme.bright_foreground : Theme.foreground
+                        opacity: root.isPlaying ? 1 : 0.72
                         visible: !miniArt.visible
                     }
 
@@ -220,30 +221,20 @@ Item {
                         sourceSize.height: 40
                         mipmap: true
                         smooth: true
-                        opacity: root.isPlaying ? 1 : 0.72
+                        opacity: root.isPlaying ? 1 : 0.58
                         layer.enabled: true
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 260
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
 
                         layer.effect: MultiEffect {
                             maskEnabled: true
                             maskSource: miniArtMask
-                        }
-
-                    }
-
-                    // Hover play/pause overlay on art thumbnail
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: miniArtBg.radius
-                        color: Qt.rgba(0, 0, 0, 0.58)
-                        visible: artMouse.containsMouse
-                        z: 3
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.isPlaying ? "󰏤" : "󰐊"
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: Fonts.scale(10)
-                            color: Theme.bright_foreground
                         }
 
                     }
@@ -265,7 +256,7 @@ Item {
 
             }
 
-            // 2. Crisp Song Title Only (No artist clutter, native bar typography)
+            // 2. Crisp Song Title Only (Soft glyph glow when playing, normal calm bar text when paused)
             Item {
                 id: textStage
 
@@ -273,6 +264,40 @@ Item {
                 x: miniArtBox.x + miniArtBox.width + 6
                 width: Math.max(0, parent.width - x - 6)
                 height: parent.height
+
+                // Pure glyph-shaped luminous aura when song is playing (zero background box)
+                Text {
+                    id: songGlow
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    text: root.songTitle
+                    font.family: Fonts.uiFont
+                    font.pixelSize: Fonts.sizeRegular
+                    font.weight: Font.Medium
+                    font.letterSpacing: 0.15
+                    color: Theme.accent
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    opacity: root.isPlaying ? (root.isBarHovered || mediaPopup.open ? 0.92 : 0.65) : 0
+                    visible: opacity > 0.01
+                    layer.enabled: true
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 280
+                            easing.type: Easing.OutCubic
+                        }
+
+                    }
+
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 0.65
+                        blurMax: 12
+                    }
+
+                }
 
                 Text {
                     id: songText
@@ -284,7 +309,8 @@ Item {
                     font.pixelSize: Fonts.sizeRegular
                     font.weight: Font.Medium
                     font.letterSpacing: 0.15
-                    color: mediaPopup.open ? Theme.accent : (root.isPlaying ? Theme.bright_foreground : Theme.foreground)
+                    color: root.isPlaying ? Theme.bright_foreground : Theme.foreground
+                    opacity: root.isPlaying ? 1 : 0.78
                     elide: Text.ElideRight
                     maximumLineCount: 1
 
@@ -296,22 +322,39 @@ Item {
 
                     }
 
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 260
+                            easing.type: Easing.OutCubic
+                        }
+
+                    }
+
                 }
 
             }
 
         }
 
-        // Bottom live track progress hairline
+        // Bottom live track progress hairline (only when actively playing)
         Rectangle {
-            visible: !root.isVertical && root.trackProgress > 0.005 && parent.width > 40
+            visible: !root.isVertical && root.trackProgress > 0.005 && parent.width > 40 && opacity > 0.01
+            opacity: root.isPlaying ? 1 : 0
             x: 6
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 2
             height: 1.5
             radius: 0.75
             width: Math.max(0, (parent.width - 12) * root.trackProgress)
-            color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.65 : 0.28)
+            color: Theme.withAlpha(Theme.accent, 0.72)
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+
+            }
 
             Behavior on width {
                 NumberAnimation {

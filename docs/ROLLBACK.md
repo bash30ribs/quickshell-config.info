@@ -4,6 +4,20 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 12) — Text-Only Playing Glow in Bar & Control Center-Matched Borderless Media Popup
+
+### Changes Made
+1. **`~/.config/quickshell/widgets/NowBarPill.qml`**
+   - Kept the bar container 100% transparent (`color: "transparent"`, `border.width: 0`, `scale: 1`) at rest, on hover, and when open — eliminating every background/hover box highlight.
+   - Added a glyph-only `MultiEffect` blurred `Theme.accent` glow behind the song title when playing, fading out cleanly to plain normal bar text (`Theme.foreground`) when paused.
+2. **`~/.config/quickshell/theme/Appearance.qml` & `widgets/MediaIslandPopup.qml`**
+   - Aligned `MediaIslandPopup` to Control Center proportions (`356x132`, `16px` radius, `Appearance.popupPadding` = `12px`, `Theme.accent`), removed bordered album/badge boxes, removed bordered/glowing boxes behind `Prev`, `Play/Pause`, and `Next` (bare crisp icons only), and tuned the slide-down reveal (`-20px -> 0`).
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 5100bd3 -- theme/Appearance.qml widgets/NowBarPill.qml widgets/MediaIslandPopup.qml`
+
+---
+
 ## 2026-12-13 (Update 11) — Smooth Hover Open/Close Animation on Media Island & Bar Pill
 
 ### Changes Made
