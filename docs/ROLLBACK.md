@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-14 (Update 18) — Feathered Inside-Glyph Title Sweep on Bar & Media Popup
+
+### Changes Made
+1. **`~/.config/quickshell/components/LyricProgressText.qml`**
+   - Unified the unplayed + played layers under a single `baseMeasure` glyph mask with an `8px` soft horizontal feather at `splitX` and stronger Theme blend on monochrome covers (`sat < 0.18`), eliminating harsh mid-letter cuts while keeping every pixel strictly inside glyph outlines.
+2. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Applied the refined `LyricProgressText` sweep to the popup track title synced cleanly with live playback and scrubber dragging.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 62ff851 -- components/LyricProgressText.qml widgets/MediaIslandPopup.qml`
+
+---
+
 ## 2026-12-14 (Update 17) — Strictly Inside-Glyph Specular Shine Across Bar Items
 
 ### Changes Made

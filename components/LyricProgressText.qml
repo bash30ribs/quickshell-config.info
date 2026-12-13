@@ -22,15 +22,19 @@ Item {
     property real smoothProgress: 0
     readonly property real activeFraction: root.playing ? Math.max(0.08, Math.min(1, root.smoothProgress)) : 0
     readonly property real textPixelWidth: Math.min(root.width, Math.max(0, baseMeasure.paintedWidth))
-    readonly property int splitX: root.playing ? Math.round(root.textPixelWidth * root.activeFraction) : 0
-    // Keep poster highlight vivid & readable against dark glass
+    readonly property real splitX: root.playing ? (root.textPixelWidth * root.activeFraction) : 0
+    // Keep poster highlight vivid & readable against dark glass (boost Theme blend on monochrome covers)
     readonly property color luminousPoster: {
         var c = Qt.color(root.hasPosterColor ? root.posterColor : root.themeColor);
         var th = Qt.color(root.themeColor);
-        // Ensure dark album accents remain legible while preserving their hue
+        var maxCh = Math.max(c.r, Math.max(c.g, c.b));
+        var minCh = Math.min(c.r, Math.min(c.g, c.b));
+        var sat = maxCh > 0.01 ? (maxCh - minCh) / maxCh : 0;
         var lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         var boost = lum < 0.36 ? Qt.lighter(c, 1.38) : Qt.lighter(c, 1.12);
-        return Qt.rgba(Math.min(1, boost.r * 0.84 + th.r * 0.16), Math.min(1, boost.g * 0.84 + th.g * 0.16), Math.min(1, boost.b * 0.84 + th.b * 0.16), 1);
+        var thMix = sat < 0.18 ? 0.52 : 0.2;
+        var pMix = 1 - thMix;
+        return Qt.rgba(Math.min(1, boost.r * pMix + th.r * thMix), Math.min(1, boost.g * pMix + th.g * thMix), Math.min(1, boost.b * pMix + th.b * thMix), 1);
     }
     readonly property color glowTint: root.hasPosterColor ? Qt.tint(root.themeColor, Theme.withAlpha(root.luminousPoster, 0.55)) : root.themeColor
 
@@ -79,25 +83,41 @@ Item {
         color: "white"
         elide: Text.ElideRight
         maximumLineCount: 1
-        layer.enabled: root.playing && root.splitX > 0
+        layer.enabled: true
         visible: false
     }
 
-    // Disjoint LEFT slice [0 .. splitX]: played letters colored cleanly with Theme + Poster gradient (no underlying base text -> zero outline fringe)
+    // Unified single-mask composition: zero pixels outside glyphs, soft 8px feathered color sweep inside letters
     Item {
-        id: playedSlice
+        anchors.fill: parent
+        opacity: root.playing ? 1 : 0.78
+        layer.enabled: true
 
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Math.max(0, Math.min(root.width, root.splitX))
-        clip: true
-        visible: root.playing && width > 0
+        // 1. Base unplayed/paused text fill
+        Rectangle {
+            anchors.fill: parent
+            color: root.playing ? root.unplayedColor : root.baseColor
 
+            Behavior on color {
+                ColorAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+
+            }
+
+        }
+
+        // 2. Played region clipped to splitX with Theme + Poster gradient + subtle inner specular crest
         Item {
-            width: root.width
-            height: root.height
-            layer.enabled: playedSlice.visible
+            id: playedSlice
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Math.max(0, Math.min(root.width, root.splitX))
+            clip: true
+            visible: root.playing && width > 0
 
             Rectangle {
                 anchors.left: parent.left
@@ -110,7 +130,7 @@ Item {
 
                     GradientStop {
                         position: 0
-                        color: Qt.lighter(root.themeColor, 1.15)
+                        color: Qt.lighter(root.themeColor, 1.14)
                     }
 
                     GradientStop {
@@ -127,7 +147,7 @@ Item {
 
             }
 
-            // Subtle crisp inner highlight confined strictly inside the glyph strokes
+            // Subtle crisp inner vertical highlight confined strictly inside glyphs
             Rectangle {
                 anchors.left: parent.left
                 anchors.top: parent.top
@@ -138,7 +158,7 @@ Item {
                     orientation: Gradient.Vertical
 
                     GradientStop {
-                        position: 0.3
+                        position: 0.28
                         color: Qt.rgba(1, 1, 1, 0.16)
                     }
 
@@ -151,56 +171,44 @@ Item {
 
             }
 
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: baseMeasure
+            // 8px feathered leading blend into unplayedColor inside glyph strokes (zero harsh mid-letter cut)
+            Rectangle {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 8
+                visible: root.splitX > 4 && root.splitX < (root.textPixelWidth - 1)
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+
+                    GradientStop {
+                        position: 0
+                        color: Qt.rgba(root.unplayedColor.r, root.unplayedColor.g, root.unplayedColor.b, 0)
+                    }
+
+                    GradientStop {
+                        position: 1
+                        color: root.unplayedColor
+                    }
+
+                }
+
             }
 
         }
 
-    }
-
-    // Disjoint RIGHT slice [splitX .. width]: native crisp unplayed/paused text (identical hinting to normal bar text)
-    Item {
-        x: playedSlice.width
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Math.max(0, root.width - x)
-        clip: true
-        visible: width > 0
-
-        Text {
-            x: -playedSlice.width
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: root.width
-            verticalAlignment: Text.AlignVCenter
-            text: root.text
-            font.family: root.fontFamily
-            font.pixelSize: root.pixelSize
-            font.weight: root.fontWeight
-            font.letterSpacing: root.letterSpacing
-            color: root.playing ? root.unplayedColor : root.baseColor
-            opacity: root.playing ? 1 : 0.78
-            elide: Text.ElideRight
-            maximumLineCount: 1
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: 240
-                    easing.type: Easing.OutCubic
-                }
-
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.OutCubic
             }
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 240
-                    easing.type: Easing.OutCubic
-                }
+        }
 
-            }
-
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: baseMeasure
         }
 
     }
