@@ -2,7 +2,6 @@ import "../components"
 import "../services"
 import "../theme"
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 
 Item {
@@ -47,99 +46,12 @@ Item {
         border.width: 0
         border.color: "transparent"
 
-        // Hidden white glyph mask sized 1:1 with contentContainer (inside-glyph shine on hover/open only)
-        Row {
-            id: batMaskRow
-
-            anchors.fill: contentContainer
-            visible: false
-            spacing: 2
-            layer.enabled: !root.isVertical && (batPopup.open || batButton.isHovered)
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: capText.text
-                font.family: Fonts.uiFont
-                font.pixelSize: Fonts.sizeRegular
-                font.weight: Fonts.weightDemiBold
-                color: "white"
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !root.isCharging
-                text: "%"
-                font.family: Fonts.uiFont
-                font.pixelSize: Fonts.sizeRegular
-                font.weight: Fonts.weightDemiBold
-                color: "white"
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.isCharging
-                text: Icons.electricBolt
-                font.family: Icons.effectiveFont(text)
-                font.pixelSize: Fonts.sizeRegular + 1
-                color: "white"
-            }
-
-        }
-
-        // Inside-the-glyph hover/open highlight (zero outer glow)
-        Item {
-            anchors.fill: contentContainer
-            opacity: (!root.isVertical && (batPopup.open || batButton.isHovered)) ? 1 : 0
-            visible: opacity > 0.01
-            layer.enabled: visible
-
-            Rectangle {
-                anchors.fill: parent
-
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0
-                        color: batPopup.open ? Qt.lighter(Theme.accent, 1.42) : Theme.bright_foreground
-                    }
-
-                    GradientStop {
-                        position: 0.45
-                        color: Qt.lighter(Theme.accent, 1.2)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Theme.accent
-                    }
-
-                }
-
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: batMaskRow
-            }
-
-        }
-
         // ── Horizontal Layout ──
         Row {
             id: contentContainer
 
             anchors.centerIn: parent
             visible: !root.isVertical
-            opacity: (batPopup.open || batButton.isHovered) ? 0 : 1
             spacing: 2
 
             // Battery Capacity Number
@@ -152,6 +64,12 @@ Item {
                 font.pixelSize: Fonts.sizeRegular
                 font.weight: Fonts.weightDemiBold
                 color: {
+                    if (batPopup.open)
+                        return Theme.accent;
+
+                    if (batButton.isHovered)
+                        return Qt.lighter(Theme.accent, 1.22);
+
                     if (root.batteryService && root.batteryService.capacity <= 20)
                         return Theme.red;
 
@@ -160,6 +78,14 @@ Item {
 
                     return Theme.bright_foreground;
                 }
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Appearance.animDurationNormal
+                    }
+
+                }
+
             }
 
             // State 1: When NOT charging -> show "%" symbol next to battery number
@@ -185,14 +111,6 @@ Item {
                 font.family: Icons.effectiveFont(text)
                 font.pixelSize: Fonts.sizeRegular + 1
                 color: Theme.accent
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-
             }
 
         }

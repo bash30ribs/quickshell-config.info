@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-14 (Update 19) — Restore 100% Native Font Sharpness Without MultiEffect Blur
+
+### Changes Made
+1. **`~/.config/quickshell/components/LyricProgressText.qml`**
+   - Replaced the offscreen `MultiEffect` FBO mask with three disjoint native `Text` slices (`Theme.accent` -> `luminousPoster` -> crisp `unplayedColor`), preserving full native subpixel font sharpness on every character while still progressively sweeping Theme and Poster colors across bar and popup titles.
+2. **`~/.config/quickshell/components/BarButton.qml`** & **`widgets/BatteryWidget.qml`**
+   - Removed the `MultiEffect` glyph mask layers so hovered/active bar text and icons animate smoothly using crisp native `Text` color transitions without FBO thickening.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout e4326cb -- components/LyricProgressText.qml components/BarButton.qml widgets/BatteryWidget.qml`
+
+---
+
 ## 2026-12-14 (Update 18) — Feathered Inside-Glyph Title Sweep on Bar & Media Popup
 
 ### Changes Made

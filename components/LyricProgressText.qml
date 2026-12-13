@@ -1,6 +1,5 @@
 import "../theme"
 import QtQuick
-import QtQuick.Effects
 
 Item {
     id: root
@@ -22,7 +21,8 @@ Item {
     property real smoothProgress: 0
     readonly property real activeFraction: root.playing ? Math.max(0.08, Math.min(1, root.smoothProgress)) : 0
     readonly property real textPixelWidth: Math.min(root.width, Math.max(0, baseMeasure.paintedWidth))
-    readonly property real splitX: root.playing ? (root.textPixelWidth * root.activeFraction) : 0
+    readonly property int splitX: root.playing ? Math.round(root.textPixelWidth * root.activeFraction) : 0
+    readonly property int themeSplitX: root.playing ? Math.round(root.splitX * 0.45) : 0
     // Keep poster highlight vivid & readable against dark glass (boost Theme blend on monochrome covers)
     readonly property color luminousPoster: {
         var c = Qt.color(root.hasPosterColor ? root.posterColor : root.themeColor);
@@ -69,7 +69,7 @@ Item {
         easing.type: Easing.Linear
     }
 
-    // Hidden metrics & mask text aligned 1:1 with root bounds
+    // Hidden metrics text (used solely for paintedWidth / implicitSize)
     Text {
         id: baseMeasure
 
@@ -80,23 +80,92 @@ Item {
         font.pixelSize: root.pixelSize
         font.weight: root.fontWeight
         font.letterSpacing: root.letterSpacing
-        color: "white"
         elide: Text.ElideRight
         maximumLineCount: 1
-        layer.enabled: true
         visible: false
     }
 
-    // Unified single-mask composition: zero pixels outside glyphs, soft 8px feathered color sweep inside letters
+    // Slice 1 [0 .. themeSplitX]: Native crisp Theme accent lead
     Item {
-        anchors.fill: parent
-        opacity: root.playing ? 1 : 0.78
-        layer.enabled: true
+        id: themeSlice
 
-        // 1. Base unplayed/paused text fill
-        Rectangle {
-            anchors.fill: parent
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Math.max(0, Math.min(root.width, root.themeSplitX))
+        clip: true
+        visible: root.playing && width > 0
+
+        Text {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: root.width
+            verticalAlignment: Text.AlignVCenter
+            text: root.text
+            font.family: root.fontFamily
+            font.pixelSize: root.pixelSize
+            font.weight: root.fontWeight
+            font.letterSpacing: root.letterSpacing
+            color: Qt.lighter(root.themeColor, 1.12)
+            elide: Text.ElideRight
+            maximumLineCount: 1
+        }
+
+    }
+
+    // Slice 2 [themeSplitX .. splitX]: Native crisp Thumbnail/Poster harmonized color
+    Item {
+        id: posterSlice
+
+        x: themeSlice.width
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Math.max(0, Math.min(root.width, root.splitX) - themeSlice.width)
+        clip: true
+        visible: root.playing && width > 0
+
+        Text {
+            x: -themeSlice.width
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: root.width
+            verticalAlignment: Text.AlignVCenter
+            text: root.text
+            font.family: root.fontFamily
+            font.pixelSize: root.pixelSize
+            font.weight: root.fontWeight
+            font.letterSpacing: root.letterSpacing
+            color: root.luminousPoster
+            elide: Text.ElideRight
+            maximumLineCount: 1
+        }
+
+    }
+
+    // Slice 3 [splitX .. width]: Native crisp unplayed / paused text (100% identical to bar typography)
+    Item {
+        x: themeSlice.width + posterSlice.width
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Math.max(0, root.width - x)
+        clip: true
+        visible: width > 0
+
+        Text {
+            x: -(themeSlice.width + posterSlice.width)
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: root.width
+            verticalAlignment: Text.AlignVCenter
+            text: root.text
+            font.family: root.fontFamily
+            font.pixelSize: root.pixelSize
+            font.weight: root.fontWeight
+            font.letterSpacing: root.letterSpacing
             color: root.playing ? root.unplayedColor : root.baseColor
+            opacity: root.playing ? 1 : 0.78
+            elide: Text.ElideRight
+            maximumLineCount: 1
 
             Behavior on color {
                 ColorAnimation {
@@ -106,109 +175,14 @@ Item {
 
             }
 
-        }
-
-        // 2. Played region clipped to splitX with Theme + Poster gradient + subtle inner specular crest
-        Item {
-            id: playedSlice
-
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: Math.max(0, Math.min(root.width, root.splitX))
-            clip: true
-            visible: root.playing && width > 0
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: Math.max(1, root.textPixelWidth)
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: Qt.lighter(root.themeColor, 1.14)
-                    }
-
-                    GradientStop {
-                        position: 0.52
-                        color: root.hasPosterColor ? Qt.tint(root.luminousPoster, Theme.withAlpha(root.themeColor, 0.25)) : Qt.lighter(root.themeColor, 1.2)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: root.luminousPoster
-                    }
-
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
                 }
 
             }
 
-            // Subtle crisp inner vertical highlight confined strictly inside glyphs
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: Math.max(1, root.textPixelWidth)
-
-                gradient: Gradient {
-                    orientation: Gradient.Vertical
-
-                    GradientStop {
-                        position: 0.28
-                        color: Qt.rgba(1, 1, 1, 0.16)
-                    }
-
-                    GradientStop {
-                        position: 0.58
-                        color: "transparent"
-                    }
-
-                }
-
-            }
-
-            // 8px feathered leading blend into unplayedColor inside glyph strokes (zero harsh mid-letter cut)
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 8
-                visible: root.splitX > 4 && root.splitX < (root.textPixelWidth - 1)
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: Qt.rgba(root.unplayedColor.r, root.unplayedColor.g, root.unplayedColor.b, 0)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: root.unplayedColor
-                    }
-
-                }
-
-            }
-
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 240
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: baseMeasure
         }
 
     }
