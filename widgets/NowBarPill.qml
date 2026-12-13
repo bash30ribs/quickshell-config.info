@@ -31,7 +31,8 @@ Item {
     readonly property real trackProgress: root.effectiveController ? Math.max(0, Math.min(1, root.effectiveController.progress || 0)) : 0
     readonly property bool isVertical: Appearance.barIsVertical
     readonly property bool hoverExpanded: !root.isVertical && root.pillActive && pillHover.hovered
-    readonly property real beatBoost: (root.isPlaying && root.audioSync && root.audioSync.hasSignal) ? Math.min(1, root.audioSync.bass * 0.7 + root.audioSync.beat * 0.4) : 0
+    readonly property real rawBeatBoost: (root.isPlaying && root.audioSync && root.audioSync.hasSignal) ? Math.min(1, root.audioSync.bass * 0.65 + root.audioSync.beat * 0.35) : 0
+    property real beatBoost: rawBeatBoost
     readonly property real desiredTextWidth: {
         var sW = songMeasure.implicitWidth;
         var aW = hasDistinctArtist ? (artistMeasure.implicitWidth + 5) : 0;
@@ -118,16 +119,16 @@ Item {
         radius: pillRadius
         clip: true
         antialiasing: true
-        scale: pillMouse.pressed ? 0.965 : (root.hoverExpanded ? 1.02 : 1)
+        scale: pillMouse.pressed ? 0.97 : 1
         transformOrigin: Item.Center
-        border.color: mediaPopup.open ? Theme.withAlpha(root.mediaAccent, 0.8) : (root.hoverExpanded ? Theme.withAlpha(root.mediaAccent, 0.62) : (root.isPlaying ? Theme.withAlpha(root.mediaAccent, 0.38 + root.beatBoost * 0.28) : Theme.withAlpha(Theme.glassBorderColor, 0.22)))
+        border.color: mediaPopup.open ? Qt.tint(Qt.rgba(1, 1, 1, 0.28), Theme.withAlpha(root.mediaAccent, 0.42)) : (root.hoverExpanded ? Qt.tint(Qt.rgba(1, 1, 1, 0.24), Theme.withAlpha(root.mediaAccent, 0.34)) : (root.isPlaying ? Qt.tint(Qt.rgba(1, 1, 1, 0.2), Theme.withAlpha(root.mediaAccent, 0.26)) : Theme.withAlpha(Theme.glassBorderColor, 0.22)))
         border.width: 1
 
         HoverHandler {
             id: pillHover
         }
 
-        // Ambient album aura bleeding softly from behind artwork
+        // Ambient album aura bleeding softly from behind artwork (GPU opacity only — zero gradient rebuilds)
         Rectangle {
             visible: !root.isVertical && root.isPlaying
             anchors.left: parent.left
@@ -135,13 +136,14 @@ Item {
             anchors.bottom: parent.bottom
             width: Math.min(parent.width * 0.45, 76)
             radius: pillBg.pillRadius
+            opacity: 0.62 + root.beatBoost * 0.38
 
             gradient: Gradient {
                 orientation: Gradient.Horizontal
 
                 GradientStop {
                     position: 0
-                    color: Theme.withAlpha(root.mediaAccent, 0.22 + root.beatBoost * 0.12)
+                    color: Theme.withAlpha(root.mediaAccent, 0.28)
                 }
 
                 GradientStop {
@@ -214,7 +216,7 @@ Item {
                     radius: 6
                     color: Theme.dark_background
                     border.width: 1
-                    border.color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? (0.55 + root.beatBoost * 0.3) : 0.25)
+                    border.color: Qt.rgba(1, 1, 1, root.isPlaying ? 0.22 : 0.14)
 
                     Text {
                         anchors.centerIn: parent
@@ -410,18 +412,18 @@ Item {
         // Bottom live track progress hairline
         Rectangle {
             visible: !root.isVertical && root.trackProgress > 0.005 && parent.width > 40
-            x: 7
+            x: 10
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 1
+            anchors.bottomMargin: 1.5
             height: 1.5
             radius: 0.75
-            width: Math.max(0, (parent.width - 14) * root.trackProgress)
-            color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.88 : 0.4)
+            width: Math.max(0, (parent.width - 20) * root.trackProgress)
+            color: Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.78 : 0.36)
 
             Behavior on width {
                 NumberAnimation {
-                    duration: 240
-                    easing.type: Easing.OutCubic
+                    duration: 500
+                    easing.type: Easing.Linear
                 }
 
             }
@@ -462,7 +464,7 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.tint(Qt.rgba(1, 1, 1, mediaPopup.open ? 0.18 : (root.hoverExpanded ? 0.14 : 0.1)), Theme.withAlpha(root.mediaAccent, root.isPlaying ? (0.2 + root.beatBoost * 0.14) : 0.1))
+                color: Qt.tint(Qt.rgba(1, 1, 1, mediaPopup.open ? 0.18 : (root.hoverExpanded ? 0.14 : 0.1)), Theme.withAlpha(root.mediaAccent, root.isPlaying ? 0.22 : 0.1))
             }
 
             GradientStop {
@@ -486,9 +488,8 @@ Item {
 
         Behavior on scale {
             NumberAnimation {
-                duration: pillMouse.pressed ? 70 : 180
-                easing.type: pillMouse.pressed ? Easing.OutQuad : Easing.OutBack
-                easing.overshoot: pillMouse.pressed ? 1 : 1.25
+                duration: 160
+                easing.type: Easing.OutCubic
             }
 
         }
@@ -532,6 +533,15 @@ Item {
         active: root.controller === null
 
         sourceComponent: MediaController {
+        }
+
+    }
+
+    Behavior on beatBoost {
+        SmoothedAnimation {
+            velocity: 0.7
+            maximumEasingTime: 280
+            reversingMode: SmoothedAnimation.Immediate
         }
 
     }

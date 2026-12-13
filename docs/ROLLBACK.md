@@ -4,6 +4,24 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 9) — Redesign Media Island Popup & Soften Ongoing Song Animations
+
+### Changes Made
+1. **`~/.config/quickshell/theme/Appearance.qml`**
+   - Adjusted `mediaIslandWidth` (`364` -> `416`), `mediaIslandHeight` (`142` -> `152`), and `mediaIslandRadius` (`22` -> `24`) for fuller track titles and balanced proportions.
+2. **`~/.config/quickshell/widgets/MediaIslandPopup.qml`**
+   - Removed the `MultiEffect` background blur pass + dark `0.9` backing that caused rectangular corner bleed and frame stutter during open/close; replaced with a lightweight rounded ambient tint over `GlassPanel` (`HyprGlass` contour glass).
+   - Moved the source player badge (adding `lastwave`) to a corner pip on the `116x116` album art so the song title gets full width; removed `"90 BPM"`, upgraded the seek groove to an expanding capsule scrubber with linear `500ms` continuous interpolation, and styled sculpted frosted transport buttons.
+   - Replaced bouncy `OutBack` + integer-rounded `Translate` with `OutQuint` (`280ms`) + subpixel-smooth `Translate` (`0.94..1.0` scale).
+3. **`~/.config/quickshell/widgets/NowBarPill.qml`**
+   - Replaced raw high-frequency audio `beatBoost` bindings (which restarted `ColorAnimation` and rebuilt gradients) with a `SmoothedAnimation`-damped envelope driving static GPU opacity on the aura layer.
+   - Changed progress hairline width animation to continuous `500ms Linear` matching `MediaController`'s poll interval, softened rim borders, and stopped `pillBg.scale` from fighting hover `implicitWidth` transitions.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout a31d59a -- theme/Appearance.qml widgets/MediaIslandPopup.qml widgets/NowBarPill.qml`
+
+---
+
 ## 2026-12-12 (Update 8) — Remove Visualizer Wave from Now Playing Pill & Media Island
 
 ### Changes Made

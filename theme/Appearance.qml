@@ -215,9 +215,9 @@ QtObject {
     property int mediaPillRadius: root.radiusMedium
     property int mediaPopupWidth: 350
     property int mediaPopupHeight: 195
-    property int mediaIslandWidth: 364
-    property int mediaIslandHeight: 142
-    property int mediaIslandRadius: 22
+    property int mediaIslandWidth: 416
+    property int mediaIslandHeight: 152
+    property int mediaIslandRadius: 24
     // =========================================================================
     // Clipboard Drawer (Bar Pull-Down Shade)
     // =========================================================================

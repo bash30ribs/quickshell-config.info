@@ -78,6 +78,8 @@ PanelWindow {
             candidates = ["rhythmbox"];
         else if (all.indexOf("elisa") !== -1)
             candidates = ["elisa"];
+        else if (all.indexOf("lastwave") !== -1)
+            candidates = ["lastwave"];
         else if (p.desktopEntry)
             candidates = [p.desktopEntry];
         for (var i = 0; i < candidates.length; i++) {
@@ -115,6 +117,9 @@ PanelWindow {
         if (s.indexOf("mpv") !== -1)
             return "󰕼";
 
+        if (s.indexOf("lastwave") !== -1)
+            return "󰎈";
+
         return "󰝚";
     }
     readonly property color appGlyphColor: {
@@ -140,6 +145,9 @@ PanelWindow {
 
         if (s.indexOf("vlc") !== -1)
             return Theme.orange;
+
+        if (s.indexOf("lastwave") !== -1)
+            return root.mediaAccent;
 
         return Theme.foreground;
     }
@@ -208,9 +216,8 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 1
-        duration: 340
-        easing.type: Easing.OutBack
-        easing.overshoot: 1.22
+        duration: 280
+        easing.type: Easing.OutQuint
     }
 
     NumberAnimation {
@@ -220,7 +227,7 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 0
-        duration: 180
+        duration: 200
         easing.type: Easing.OutCubic
     }
 
@@ -270,7 +277,7 @@ PanelWindow {
         }
     }
 
-    // Outer Frosted Container (Pixel-perfect ColorOS / Dynamic Island Live Alert card)
+    // Outer Frosted Liquid Glass Container
     GlassPanel {
         id: cardRect
 
@@ -281,46 +288,35 @@ PanelWindow {
         radius: Appearance.mediaIslandRadius
         baseColor: Theme.barBackground
         accentTint: root.mediaAccent
-        active: !!(root.controller && root.controller.hasAlbumColors && root.controller.isPlaying)
+        active: false
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
-        scale: 0.82 + (0.18 * root.animProgress)
-        opacity: Math.min(1, root.animProgress * 1.5)
+        scale: 0.94 + (0.06 * root.animProgress)
+        opacity: Math.min(1, root.animProgress * 1.45)
 
-        // Deep obsidian optical backing + blurred album art atmospheric glow
-        Rectangle {
-            id: cardBlurMask
-
-            anchors.fill: parent
-            radius: cardRect.radius
-            color: "black"
-            layer.enabled: true
-            visible: false
-            z: -2
-        }
-
+        // Lightweight strictly-rounded atmospheric tint (lets HyprGlass refract cleanly with zero corner bleed or blur lag)
         Rectangle {
             anchors.fill: parent
             radius: cardRect.radius
-            color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.9), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.16 : 0))
-            z: -2
-        }
-
-        Image {
-            anchors.fill: parent
-            source: root.controller ? root.controller.artUrl : ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            visible: status === Image.Ready
-            opacity: 0.28
             z: -1
-            layer.enabled: true
 
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 0.92
-                blurMax: 56
-                maskEnabled: true
-                maskSource: cardBlurMask
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: Theme.withAlpha(root.mediaAccent, (root.controller && root.controller.hasAlbumColors) ? 0.14 : 0.04)
+                }
+
+                GradientStop {
+                    position: 0.55
+                    color: Qt.tint(Qt.rgba(0.04, 0.06, 0.09, 0.28), Theme.withAlpha(root.mediaDominant, (root.controller && root.controller.hasAlbumColors) ? 0.12 : 0))
+                }
+
+                GradientStop {
+                    position: 1
+                    color: Qt.rgba(0.03, 0.05, 0.08, 0.24)
+                }
+
             }
 
         }
@@ -337,34 +333,25 @@ PanelWindow {
         Row {
             anchors.fill: parent
             anchors.margins: 16
-            spacing: 14
+            spacing: 16
             z: 2
             opacity: Math.min(1, Math.max(0, (root.animProgress - 0.08) * 1.25))
 
-            // 1. Album Artwork Thumbnail (Strictly Rounded Corners using MultiEffect Mask)
+            // 1. Album Artwork Thumbnail (Borderless look with crisp inner glass rim + corner source pip)
             Item {
                 id: albumCoverBox
 
-                width: 104
-                height: 104
+                width: 116
+                height: 116
                 anchors.verticalCenter: parent.verticalCenter
                 scale: coverMouse.pressed ? 0.96 : (coverMouse.containsMouse ? 1.02 : 1)
 
-                // Ambient bass-reactive album glow halo
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -3
-                    radius: 16
-                    color: Theme.withAlpha(root.mediaAccent, (root.controller && root.controller.isPlaying && root.audioSync && root.audioSync.hasSignal) ? (0.14 + root.audioSync.bass * 0.22) : 0.08)
-                    z: -1
-                }
-
-                // Mask defining sharp rounded corners (Squircle 14px)
+                // Mask defining sharp rounded corners (Squircle 16px)
                 Rectangle {
                     id: albumCoverMask
 
                     anchors.fill: parent
-                    radius: 14
+                    radius: 16
                     color: "black"
                     layer.enabled: true
                     visible: false
@@ -373,9 +360,9 @@ PanelWindow {
                 // Underlying fallback when no artwork is available
                 Rectangle {
                     anchors.fill: parent
-                    radius: 14
-                    color: Qt.rgba(0.08, 0.11, 0.16, 0.9)
-                    border.color: Theme.withAlpha(Theme.glassBorderColor, 0.25)
+                    radius: 16
+                    color: Qt.rgba(0.08, 0.11, 0.16, 0.72)
+                    border.color: Qt.rgba(1, 1, 1, 0.16)
                     border.width: 1
                     visible: !coverImg.visible
 
@@ -383,7 +370,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰝚"
                         font.family: Icons.effectiveFont("󰝚")
-                        font.pixelSize: Fonts.scale(36)
+                        font.pixelSize: Fonts.scale(38)
                         color: Theme.muted
                     }
 
@@ -407,23 +394,68 @@ PanelWindow {
 
                 }
 
-                // Razor-crisp outline over rounded album art
+                // Crisp pearlescent inner rim (matches Apple Music cards)
                 Rectangle {
                     anchors.fill: parent
-                    radius: 14
+                    radius: 16
                     color: "transparent"
-                    border.color: coverMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.72) : Theme.withAlpha(root.mediaAccent, 0.4)
+                    border.color: coverMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.75) : Qt.rgba(1, 1, 1, 0.18)
                     border.width: 1
                     z: 10
+                }
+
+                // Source App Corner Pip (Bottom-right of album cover — frees title column width)
+                Rectangle {
+                    id: appIconBg
+
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.rightMargin: 6
+                    anchors.bottomMargin: 6
+                    width: 24
+                    height: 24
+                    radius: 8
+                    clip: true
+                    z: 14
+                    color: Qt.rgba(0.06, 0.08, 0.12, 0.86)
+                    border.color: Qt.rgba(1, 1, 1, 0.22)
+                    border.width: 1
+
+                    Image {
+                        id: appIconImg
+
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        source: root.appIconSource
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize.width: 48
+                        sourceSize.height: 48
+                        mipmap: true
+                        smooth: true
+                        asynchronous: true
+                        visible: root.appIconSource !== "" && status === Image.Ready
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.appGlyph
+                        font.family: Icons.effectiveFont(text)
+                        font.pixelSize: Fonts.scale(13)
+                        color: root.appGlyphColor
+                        visible: !appIconImg.visible
+                    }
+
                 }
 
                 // Play / Pause overlay glyph on hover
                 Rectangle {
                     anchors.centerIn: parent
-                    width: 38
-                    height: 38
-                    radius: 19
-                    color: Qt.rgba(0, 0, 0, 0.55)
+                    width: 40
+                    height: 40
+                    radius: 20
+                    color: Qt.rgba(0, 0, 0, 0.56)
+                    border.color: Qt.rgba(1, 1, 1, 0.22)
+                    border.width: 1
                     visible: coverMouse.containsMouse
                     opacity: coverMouse.containsMouse ? 1 : 0
                     z: 12
@@ -469,146 +501,125 @@ PanelWindow {
 
             }
 
-            // 2. Right Side Column: Title/Artist + App Icon, Progress groove, Playback Controls
+            // 2. Right Side Column: Full-Width Title/Artist, Expanding Scrubber, Sculpted Transport Deck
             Column {
                 id: rightMediaCol
 
                 width: parent.width - albumCoverBox.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
+                spacing: 10
 
-                // --- TOP ROW: Track Info + App Icon (in which audio is playing) ---
-                Row {
+                // --- TOP ROW: Uncluttered Full-Width Track Metadata ---
+                Column {
                     width: parent.width
-                    spacing: 8
+                    spacing: 2
 
-                    Column {
-                        width: parent.width - appIconBox.width - parent.spacing
-                        spacing: 2
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        Text {
-                            width: parent.width
-                            text: root.controller && root.controller.title ? root.controller.title : "No Media"
-                            font.family: Fonts.uiFont
-                            font.pixelSize: Fonts.sizeMedium
-                            font.weight: Fonts.weightBold
-                            color: Theme.bright_foreground
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                        }
-
-                        Text {
-                            width: parent.width
-                            text: root.controller && root.controller.artist ? root.controller.artist : "Unknown Artist"
-                            font.family: Fonts.uiFont
-                            font.pixelSize: Fonts.sizeSmall
-                            color: Theme.muted
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                        }
-
+                    Text {
+                        width: parent.width
+                        text: root.controller && root.controller.title ? root.controller.title : "No Media"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: Fonts.scale(13.5)
+                        font.weight: Fonts.weightBold
+                        color: Theme.bright_foreground
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
                     }
 
-                    // App Icon in which audio is playing (Top Right)
-                    Item {
-                        id: appIconBox
-
-                        width: 28
-                        height: 28
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        // Squircle container with native clipping
-                        Rectangle {
-                            id: appIconBg
-
-                            anchors.fill: parent
-                            radius: 8
-                            clip: true
-                            color: root.appBadgeBg
-                            border.color: Theme.withAlpha(Theme.glassBorderColor, 0.25)
-                            border.width: 1
-
-                            // High-res desktop app icon (anti-aliased, mipmapped)
-                            Image {
-                                id: appIconImg
-
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                source: root.appIconSource
-                                fillMode: Image.PreserveAspectFit
-                                sourceSize.width: 64
-                                sourceSize.height: 64
-                                mipmap: true
-                                smooth: true
-                                asynchronous: true
-                                visible: root.appIconSource !== "" && status === Image.Ready
-                            }
-
-                            // Fallback branded glyph if icon image is not found
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.appGlyph
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: Fonts.scale(16)
-                                color: root.appGlyphColor
-                                visible: !appIconImg.visible
-                            }
-
-                        }
-
+                    Text {
+                        width: parent.width
+                        text: root.controller && root.controller.artist ? root.controller.artist : "Unknown Artist"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: Fonts.scale(11)
+                        font.weight: Fonts.weightNormal
+                        color: Qt.rgba(1, 1, 1, 0.64)
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
                     }
 
                 }
 
-                // --- MIDDLE ROW: Progress Groove Line & Timestamps ---
+                // --- MIDDLE ROW: Expanding Apple-Style Glass Scrubber & Clean Timestamps ---
                 Column {
                     width: parent.width
-                    spacing: 3
+                    spacing: 4
 
                     Item {
                         id: progressGrooveArea
 
-                        readonly property real curProgress: root.isDraggingSeek ? root.dragProgress : (root.controller ? root.controller.progress : 0)
+                        property real smoothProgress: root.controller ? root.controller.progress : 0
+                        readonly property real curProgress: root.isDraggingSeek ? root.dragProgress : smoothProgress
+                        readonly property bool interacting: seekMouse.containsMouse || root.isDraggingSeek
+                        readonly property real barH: interacting ? 7 : 4.5
 
                         width: parent.width
-                        height: 12
+                        height: 14
 
-                        // Groove line background
+                        // Frosted glass track background
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
-                            height: 3.5
-                            radius: 1.75
-                            color: Theme.withAlpha(Theme.foreground, 0.15)
+                            height: progressGrooveArea.barH
+                            radius: height / 2
+                            color: Qt.rgba(1, 1, 1, progressGrooveArea.interacting ? 0.22 : 0.15)
+                            clip: true
+
+                            // Active luminous progress fill
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: Math.max(0, Math.min(parent.width, parent.width * progressGrooveArea.curProgress))
+                                radius: height / 2
+
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+
+                                    GradientStop {
+                                        position: 0
+                                        color: Theme.withAlpha(root.mediaAccent, 0.78)
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: Qt.tint(Qt.rgba(1, 1, 1, 0.88), Theme.withAlpha(root.mediaAccent, 0.58))
+                                    }
+
+                                }
+
+                            }
+
+                            Behavior on height {
+                                NumberAnimation {
+                                    duration: 130
+                                    easing.type: Easing.OutCubic
+                                }
+
+                            }
+
                         }
 
-                        // Played active progress
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            width: Math.max(0, Math.min(parent.width, parent.width * progressGrooveArea.curProgress))
-                            height: 3.5
-                            radius: 1.75
-                            color: root.mediaAccent
-                        }
-
-                        // Playback Knob / Scrubber Head
+                        // Sleek capsule scrubber notch (replaces clunky target circle)
                         Rectangle {
                             id: scrubHead
 
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(parent.width - width, parent.width * progressGrooveArea.curProgress - width / 2))
-                            width: (seekMouse.containsMouse || root.isDraggingSeek) ? 12 : 9
-                            height: width
+                            width: progressGrooveArea.interacting ? 5 : 3
+                            height: progressGrooveArea.interacting ? 13 : 9
                             radius: width / 2
-                            color: Theme.bright_foreground
-                            border.color: root.mediaAccent
-                            border.width: 1.5
+                            color: Qt.rgba(1, 1, 1, progressGrooveArea.interacting ? 0.98 : 0.78)
 
                             Behavior on width {
                                 NumberAnimation {
-                                    duration: 120
+                                    duration: 130
+                                    easing.type: Easing.OutCubic
+                                }
+
+                            }
+
+                            Behavior on height {
+                                NumberAnimation {
+                                    duration: 130
                                     easing.type: Easing.OutCubic
                                 }
 
@@ -647,6 +658,16 @@ PanelWindow {
                             }
                         }
 
+                        Behavior on smoothProgress {
+                            enabled: root.open && !root.isDraggingSeek
+
+                            NumberAnimation {
+                                duration: 500
+                                easing.type: Easing.Linear
+                            }
+
+                        }
+
                     }
 
                     // Elapsed & Total Timestamps
@@ -659,17 +680,7 @@ PanelWindow {
                             text: root.controller ? root.controller.formatTime(root.isDraggingSeek ? (root.dragProgress * root.controller.length) : root.controller.position) : "00:00"
                             font.family: Fonts.monoFont
                             font.pixelSize: Fonts.scale(9.5)
-                            color: Theme.muted
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !!(root.controller && root.controller.isPlaying && root.audioSync && root.audioSync.tempoLocked && root.audioSync.bpm > 0)
-                            text: root.audioSync ? (Math.round(root.audioSync.bpm) + " BPM") : ""
-                            font.family: Fonts.monoFont
-                            font.pixelSize: Fonts.scale(9)
-                            font.weight: Fonts.weightDemiBold
-                            color: Theme.withAlpha(root.mediaAccent, 0.9)
+                            color: Qt.rgba(1, 1, 1, 0.56)
                         }
 
                         Text {
@@ -677,35 +688,35 @@ PanelWindow {
                             text: root.controller ? root.controller.formatTime(root.controller.length) : "00:00"
                             font.family: Fonts.monoFont
                             font.pixelSize: Fonts.scale(9.5)
-                            color: Theme.muted
+                            color: Qt.rgba(1, 1, 1, 0.56)
                         }
 
                     }
 
                 }
 
-                // --- BOTTOM ROW: Tactile Glass Controls (Previous | Play/Pause | Next) ---
+                // --- BOTTOM ROW: Sculpted Frosted Glass Transport Deck (Previous | Play/Pause | Next) ---
                 Item {
                     width: parent.width
-                    height: 38
+                    height: 36
 
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 22
+                        spacing: 14
 
-                        // 1. Previous Button (Circular Glass Pill)
+                        // 1. Previous Button (Frosted Squircle Pill)
                         Item {
-                            width: 32
-                            height: 32
+                            width: 38
+                            height: 34
                             anchors.verticalCenter: parent.verticalCenter
-                            scale: prevMouse.pressed ? 0.92 : (prevMouse.containsMouse ? 1.06 : 1)
+                            scale: prevMouse.pressed ? 0.9 : (prevMouse.containsMouse ? 1.05 : 1)
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 16
-                                color: prevMouse.pressed ? Theme.withAlpha(Theme.foreground, 0.16) : (prevMouse.containsMouse ? Theme.withAlpha(Theme.foreground, 0.08) : "transparent")
-                                border.color: prevMouse.containsMouse ? Theme.withAlpha(Theme.glassBorderColor, 0.35) : "transparent"
+                                radius: 12
+                                color: prevMouse.pressed ? Qt.rgba(1, 1, 1, 0.16) : (prevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.03))
+                                border.color: prevMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
                                 border.width: 1
 
                                 Behavior on color {
@@ -757,19 +768,19 @@ PanelWindow {
 
                         }
 
-                        // 2. Central Play / Pause Hero Button
+                        // 2. Central Play / Pause Sculpted Capsule
                         Item {
-                            width: 38
-                            height: 38
+                            width: 52
+                            height: 36
                             anchors.verticalCenter: parent.verticalCenter
-                            scale: playMouse.pressed ? 0.92 : (playMouse.containsMouse ? 1.08 : 1)
+                            scale: playMouse.pressed ? 0.92 : (playMouse.containsMouse ? 1.06 : 1)
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 19
-                                color: playMouse.pressed ? Theme.withAlpha(root.mediaAccent, 0.38) : (playMouse.containsMouse ? Theme.withAlpha(root.mediaAccent, 0.26) : Theme.withAlpha(root.mediaAccent, 0.16))
-                                border.color: playMouse.containsMouse ? root.mediaAccent : Theme.withAlpha(root.mediaAccent, 0.6)
-                                border.width: 1.5
+                                radius: 14
+                                color: playMouse.pressed ? Qt.tint(Qt.rgba(1, 1, 1, 0.22), Theme.withAlpha(root.mediaAccent, 0.42)) : (playMouse.containsMouse ? Qt.tint(Qt.rgba(1, 1, 1, 0.18), Theme.withAlpha(root.mediaAccent, 0.36)) : Qt.tint(Qt.rgba(1, 1, 1, 0.12), Theme.withAlpha(root.mediaAccent, 0.28)))
+                                border.color: playMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.2)
+                                border.width: 1
 
                                 Behavior on color {
                                     ColorAnimation {
@@ -819,18 +830,18 @@ PanelWindow {
 
                         }
 
-                        // 3. Next Button (Circular Glass Pill)
+                        // 3. Next Button (Frosted Squircle Pill)
                         Item {
-                            width: 32
-                            height: 32
+                            width: 38
+                            height: 34
                             anchors.verticalCenter: parent.verticalCenter
-                            scale: nextMouse.pressed ? 0.92 : (nextMouse.containsMouse ? 1.06 : 1)
+                            scale: nextMouse.pressed ? 0.9 : (nextMouse.containsMouse ? 1.05 : 1)
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 16
-                                color: nextMouse.pressed ? Theme.withAlpha(Theme.foreground, 0.16) : (nextMouse.containsMouse ? Theme.withAlpha(Theme.foreground, 0.08) : "transparent")
-                                border.color: nextMouse.containsMouse ? Theme.withAlpha(Theme.glassBorderColor, 0.35) : "transparent"
+                                radius: 12
+                                color: nextMouse.pressed ? Qt.rgba(1, 1, 1, 0.16) : (nextMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.03))
+                                border.color: nextMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
                                 border.width: 1
 
                                 Behavior on color {
@@ -891,8 +902,8 @@ PanelWindow {
         }
 
         transform: Translate {
-            y: Appearance.barIsTop ? Math.round(-18 * (1 - root.animProgress)) : (Appearance.barIsBottom ? Math.round(18 * (1 - root.animProgress)) : 0)
-            x: Appearance.barIsLeft ? Math.round(-18 * (1 - root.animProgress)) : (Appearance.barIsRight ? Math.round(18 * (1 - root.animProgress)) : 0)
+            y: Appearance.barIsTop ? (-10 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (10 * (1 - root.animProgress)) : 0)
+            x: Appearance.barIsLeft ? (-10 * (1 - root.animProgress)) : (Appearance.barIsRight ? (10 * (1 - root.animProgress)) : 0)
         }
 
     }
