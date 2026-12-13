@@ -4,6 +4,21 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-13 (Update 14) — Fast Snappy Bar Popup Transitions & Instant Wi-Fi List Loading
+
+### Changes Made
+1. **`~/.config/quickshell/theme/Appearance.qml`**, **`components/PopupCard.qml`**, **`widgets/MediaIslandPopup.qml`**, & **`widgets/NowBarPill.qml`**
+   - Removed the `18ms` startup pause and slowed animations; updated popups to `150ms OutCubic` open / `110ms OutCubic` close with `-10px -> 0` slide and `0.985 -> 1.0` scale.
+   - Reduced neighbor hover dwell cleanly (`25ms` when switching within `450ms` of `Appearance.lastBarPopupAt`, `80ms` from idle) and made `closeOtherBarPopups` clear the previous popup immediately (`animProgress = 0`) so dragging right-to-left never ghosts or lags two overlapping surfaces.
+2. **`~/.config/quickshell/services/NetworkService.qml`**, **`widgets/NetworkWidget.qml`**, & **`widgets/BluetoothWidget.qml`**
+   - Split Wi-Fi scanning into an instant cached read (`nmcli dev wifi list --rescan no`, ~33ms) run at startup + on `nmcli monitor` changes + on open, and a throttled non-blocking `rescanProc` (`12s`) in the background so connected Wi-Fi and available networks display instantaneously without clearing cached entries.
+   - Fixed the `menuOpen` ordering race in `NetworkWidget` / `NetworkService` so `--verbose` details (`localIp`, `gateway`, rates) refresh immediately instead of waiting for the 2.5s poll timer; throttled automatic Bluetooth scans on rapid hover (`10s`).
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 77c8777 -- theme/Appearance.qml components/PopupCard.qml widgets/MediaIslandPopup.qml widgets/NowBarPill.qml services/NetworkService.qml widgets/NetworkWidget.qml widgets/BluetoothWidget.qml`
+
+---
+
 ## 2026-12-13 (Update 13) — Borderless Bar Widgets, Glyph Glow & Smooth 1.3s Hover Popups
 
 ### Changes Made

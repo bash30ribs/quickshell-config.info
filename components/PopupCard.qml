@@ -82,6 +82,7 @@ PanelWindow {
     onPopupHoveredChanged: root.syncHoverState()
     onPreventAutoCloseChanged: root.syncHoverState()
     onOpenChanged: {
+        Appearance.lastBarPopupAt = Date.now();
         if (root.open) {
             hoverCloseTimer.stop();
             Appearance.closeOtherBarPopups(root);
@@ -108,7 +109,7 @@ PanelWindow {
     Timer {
         id: hoverOpenTimer
 
-        interval: 75
+        interval: (Date.now() - Appearance.lastBarPopupAt < 450) ? 25 : 80
         repeat: false
         onTriggered: {
             if (root.hoverEnabledOpen && root.anchorHovered && !root.open) {
@@ -130,22 +131,15 @@ PanelWindow {
         }
     }
 
-    SequentialAnimation {
+    NumberAnimation {
         id: openAnim
 
-        PauseAnimation {
-            duration: root.animProgress <= 0.001 ? 18 : 0
-        }
-
-        NumberAnimation {
-            target: root
-            property: "animProgress"
-            from: root.animProgress
-            to: 1
-            duration: 360
-            easing.type: Easing.OutQuart
-        }
-
+        target: root
+        property: "animProgress"
+        from: root.animProgress
+        to: 1
+        duration: 150
+        easing.type: Easing.OutCubic
     }
 
     NumberAnimation {
@@ -155,8 +149,8 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 0
-        duration: 280
-        easing.type: Easing.InOutCubic
+        duration: 110
+        easing.type: Easing.OutCubic
     }
 
     Connections {
@@ -168,9 +162,14 @@ PanelWindow {
         }
 
         function onCloseOtherBarPopups(source) {
-            if (source !== root && root.open) {
+            if (source !== root && (root.open || root.animProgress > 0.001)) {
+                hoverOpenTimer.stop();
                 hoverCloseTimer.stop();
-                root.closeAnimated();
+                openAnim.stop();
+                closeAnim.stop();
+                root.hoverOpened = false;
+                root.animProgress = 0;
+                root.open = false;
             }
         }
 
@@ -231,7 +230,7 @@ PanelWindow {
         height: root.contentHeight
         radius: Appearance.popupRadius > 0 ? Appearance.popupRadius : 14
         opacity: root.animProgress
-        scale: 0.96 + (0.04 * root.animProgress)
+        scale: 0.985 + (0.015 * root.animProgress)
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsLeft ? Item.Left : (Appearance.barIsRight ? Item.Right : Item.Top))
 
         HoverHandler {
@@ -252,7 +251,7 @@ PanelWindow {
             id: headerRect
 
             visible: root.showDefaultHeader
-            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
+            opacity: root.animProgress
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -299,7 +298,7 @@ PanelWindow {
         Item {
             id: bodyContainer
 
-            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
+            opacity: root.animProgress
             anchors.top: root.showDefaultHeader ? headerRect.bottom : parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -308,8 +307,8 @@ PanelWindow {
         }
 
         transform: Translate {
-            x: (1 - root.animProgress) * (Appearance.barIsLeft ? -20 : (Appearance.barIsRight ? 20 : 0))
-            y: (1 - root.animProgress) * (Appearance.barIsTop ? -20 : (Appearance.barIsBottom ? 20 : 0))
+            x: (1 - root.animProgress) * (Appearance.barIsLeft ? -10 : (Appearance.barIsRight ? 10 : 0))
+            y: (1 - root.animProgress) * (Appearance.barIsTop ? -10 : (Appearance.barIsBottom ? 10 : 0))
         }
 
     }

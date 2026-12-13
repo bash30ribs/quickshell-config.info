@@ -56,6 +56,10 @@ QtObject {
     property Process qrProc
     // 4. Wi-Fi Scan & Categorization into Known and Other Networks
     property Process scanProc
+    property Process rescanProc
+    property double lastFastScanAt: 0
+    property double lastActiveRescanAt: 0
+    property bool _lastDetailsVerbose: false
     property Timer refreshTimer
     // Passive telemetry background polling (does not execute nmcli dev wifi scans)
     property Timer pollTimer
@@ -175,10 +179,16 @@ QtObject {
         scanWifi();
     }
 
-    function scanWifi() {
-        if (!scanProc.running) {
-            root.scanning = true;
+    function scanWifi(forceActive) {
+        root.lastFastScanAt = Date.now();
+        if (!scanProc.running)
             scanProc.running = true;
+
+        var wantActive = (forceActive === true) || (root.menuOpen && (Date.now() - root.lastActiveRescanAt > 12000));
+        if (wantActive && root.wifiEnabled && !rescanProc.running) {
+            root.lastActiveRescanAt = Date.now();
+            root.scanning = true;
+            rescanProc.running = true;
         }
     }
 
@@ -189,11 +199,16 @@ QtObject {
     }
 
     function refresh() {
-        detailsProc.command = ["qdeck-network-status", root.menuOpen ? "--verbose" : "--brief"];
-        if (!detailsProc.running)
-            detailsProc.running = true;
+        var wantVerbose = root.menuOpen;
+        if (detailsProc.running && wantVerbose && !root._lastDetailsVerbose)
+            detailsProc.running = false;
 
-        if (root.menuOpen && !dnsProc.running)
+        if (!detailsProc.running) {
+            root._lastDetailsVerbose = wantVerbose;
+            detailsProc.command = ["qdeck-network-status", wantVerbose ? "--verbose" : "--brief"];
+            detailsProc.running = true;
+        }
+        if (wantVerbose && !dnsProc.running)
             dnsProc.running = true;
 
     }
@@ -206,6 +221,7 @@ QtObject {
     onIsEthernetChanged: root.prioritizeEthernet()
     Component.onCompleted: {
         root.refresh();
+        root.scanWifi(false);
     }
 
     connectionErrorTimer: Timer {
@@ -380,9 +396,10 @@ QtObject {
         stdout: SplitParser {
             onRead: function(line) {
                 var l = String(line || "");
-                if (l.indexOf(": connected") !== -1 || l.indexOf(": disconnected") !== -1 || l.indexOf(": unavailable") !== -1 || l.indexOf("using connection") !== -1 || l.indexOf("Connectivity is now") !== -1)
+                if (l.indexOf(": connected") !== -1 || l.indexOf(": disconnected") !== -1 || l.indexOf(": unavailable") !== -1 || l.indexOf("using connection") !== -1 || l.indexOf("Connectivity is now") !== -1) {
                     refreshTimer.restart();
-
+                    root.scanWifi(false);
+                }
             }
         }
 
@@ -445,15 +462,29 @@ QtObject {
 
     }
 
+    rescanProc: Process {
+        id: rescanProc
+
+        command: ["nmcli", "dev", "wifi", "rescan"]
+        onExited: function(exitCode, exitStatus) {
+            root.scanning = false;
+            if (!scanProc.running)
+                scanProc.running = true;
+
+        }
+    }
+
     scanProc: Process {
         id: scanProc
 
-        command: ["bash", "-c", "echo '===SAVED==='; nmcli -t -f NAME,TYPE connection show 2>/dev/null; echo '===WIFI==='; nmcli -t -f active,ssid,signal,security dev wifi 2>/dev/null"]
+        command: ["bash", "-c", "echo '===SAVED==='; nmcli -t -f NAME,TYPE connection show 2>/dev/null; echo '===WIFI==='; nmcli -t -f active,ssid,signal,security dev wifi list --rescan no 2>/dev/null"]
 
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                root.scanning = false;
+                if (!rescanProc.running)
+                    root.scanning = false;
+
                 var output = String(text || "");
                 var sections = output.split("===WIFI===");
                 var savedSection = sections.length > 0 ? sections[0] : "";

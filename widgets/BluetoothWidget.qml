@@ -11,6 +11,7 @@ Item {
 
     required property BluetoothService service
     property int iconSize: Appearance.bluetoothIconSize
+    property double lastAutoScanAt: 0
 
     function toggle() {
         btPopup.toggle();
@@ -87,9 +88,10 @@ Item {
         onOpenChanged: {
             if (btPopup.open) {
                 root.service.refresh();
-                if (root.service.bluetoothEnabled)
+                if (root.service.bluetoothEnabled && !root.service.scanning && (Date.now() - root.lastAutoScanAt > 10000)) {
+                    root.lastAutoScanAt = Date.now();
                     root.service.scan();
-
+                }
             }
         }
 

@@ -80,7 +80,7 @@ Item {
     Timer {
         id: hoverOpenTimer
 
-        interval: 75
+        interval: (Date.now() - Appearance.lastBarPopupAt < 450) ? 25 : 80
         repeat: false
         onTriggered: {
             if (root.isBarHovered && root.pillActive && !mediaPopup.open) {

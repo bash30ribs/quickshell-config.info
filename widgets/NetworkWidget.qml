@@ -17,8 +17,9 @@ Item {
     function toggle() {
         netPopup.toggle();
         if (netPopup.open) {
+            root.service.menuOpen = true;
             root.service.refresh();
-            root.service.scanWifi();
+            root.service.scanWifi(false);
             root.showPasswordInput = false;
             root.showQrView = false;
         }
@@ -80,9 +81,12 @@ Item {
         keyboardFocus: root.showPasswordInput ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         preventAutoClose: root.showPasswordInput || root.showQrView
         onOpenChanged: {
+            root.service.menuOpen = open;
             if (open) {
                 root.service.refresh();
-                root.service.scanWifi();
+                if (Date.now() - root.service.lastFastScanAt > 1500)
+                    root.service.scanWifi(false);
+
                 root.showPasswordInput = false;
                 root.showQrView = false;
             } else {

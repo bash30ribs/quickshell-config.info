@@ -195,6 +195,7 @@ PanelWindow {
     }
 
     onOpenChanged: {
+        Appearance.lastBarPopupAt = Date.now();
         if (root.open) {
             Appearance.closeOtherBarPopups(root);
             closeAnim.stop();
@@ -220,22 +221,15 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
-    SequentialAnimation {
+    NumberAnimation {
         id: openAnim
 
-        PauseAnimation {
-            duration: root.animProgress <= 0.001 ? 18 : 0
-        }
-
-        NumberAnimation {
-            target: root
-            property: "animProgress"
-            from: root.animProgress
-            to: 1
-            duration: 360
-            easing.type: Easing.OutQuart
-        }
-
+        target: root
+        property: "animProgress"
+        from: root.animProgress
+        to: 1
+        duration: 150
+        easing.type: Easing.OutCubic
     }
 
     NumberAnimation {
@@ -245,8 +239,8 @@ PanelWindow {
         property: "animProgress"
         from: root.animProgress
         to: 0
-        duration: 280
-        easing.type: Easing.InOutCubic
+        duration: 110
+        easing.type: Easing.OutCubic
     }
 
     Connections {
@@ -255,9 +249,15 @@ PanelWindow {
         }
 
         function onCloseOtherBarPopups(source) {
-            if (source !== root && root.open)
+            if (source !== root && (root.open || root.animProgress > 0.001)) {
+                grabDelayTimer.stop();
+                focusGrab.active = false;
+                openAnim.stop();
+                closeAnim.stop();
+                root.hoverOpened = false;
+                root.animProgress = 0;
                 root.open = false;
-
+            }
         }
 
         target: Appearance
@@ -320,7 +320,7 @@ PanelWindow {
         accentTint: Theme.accent
         active: false
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
-        scale: 0.96 + (0.04 * root.animProgress)
+        scale: 0.985 + (0.015 * root.animProgress)
         opacity: root.animProgress
 
         HoverHandler {
@@ -341,7 +341,7 @@ PanelWindow {
             anchors.margins: Appearance.popupPadding
             spacing: Appearance.popupPadding
             z: 2
-            opacity: Math.min(1, Math.max(0, (root.animProgress - 0.14) / 0.86))
+            opacity: root.animProgress
 
             // 1. Clean Borderless Album Artwork Thumbnail
             Item {
@@ -779,8 +779,8 @@ PanelWindow {
         }
 
         transform: Translate {
-            y: Appearance.barIsTop ? (-20 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (20 * (1 - root.animProgress)) : 0)
-            x: Appearance.barIsLeft ? (-20 * (1 - root.animProgress)) : (Appearance.barIsRight ? (20 * (1 - root.animProgress)) : 0)
+            y: Appearance.barIsTop ? (-10 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (10 * (1 - root.animProgress)) : 0)
+            x: Appearance.barIsLeft ? (-10 * (1 - root.animProgress)) : (Appearance.barIsRight ? (10 * (1 - root.animProgress)) : 0)
         }
 
     }
