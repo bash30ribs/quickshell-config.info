@@ -4,6 +4,20 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-14 (Update 15) — Progressive Theme & Poster Color Sweep Across Song Title
+
+### Changes Made
+1. **`~/.config/quickshell/components/LyricProgressText.qml`** (New Reusable Component)
+   - Implemented a smooth `500ms Linear` progressive lyric-style color sweep across song titles (`0.08..1.0` active range so front letters lead from track start and fill progressively as the track plays), snapping cleanly on seeks or track changes.
+   - Blends `Theme.accent` into the extracted thumbnail/poster accent (`mediaAccent` / `albumAccent` with luminance lift on dark posters) as a crisp horizontal gradient masked to the exact glyph shapes, paired with a soft progressive glyph aura when playing.
+2. **`~/.config/quickshell/widgets/NowBarPill.qml`** & **`widgets/MediaIslandPopup.qml`**
+   - Wired `LyricProgressText` into both the top-bar song title (replacing the redundant bottom underline hairline) and the Media Island popup title + scrubber fill.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 99d7fb3 -- widgets/NowBarPill.qml widgets/MediaIslandPopup.qml && rm -f ~/.config/quickshell/components/LyricProgressText.qml`
+
+---
+
 ## 2026-12-13 (Update 14) — Fast Snappy Bar Popup Transitions & Instant Wi-Fi List Loading
 
 ### Changes Made

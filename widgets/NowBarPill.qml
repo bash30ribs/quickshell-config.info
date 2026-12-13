@@ -256,7 +256,7 @@ Item {
 
             }
 
-            // 2. Crisp Song Title Only (Soft glyph glow when playing, normal calm bar text when paused)
+            // 2. Crisp Song Title Only (Progressive Theme + Poster Color Sweep across played text)
             Item {
                 id: textStage
 
@@ -265,101 +265,21 @@ Item {
                 width: Math.max(0, parent.width - x - 6)
                 height: parent.height
 
-                // Pure glyph-shaped luminous aura when song is playing (zero background box)
-                Text {
-                    id: songGlow
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
+                LyricProgressText {
+                    anchors.fill: parent
                     text: root.songTitle
-                    font.family: Fonts.uiFont
-                    font.pixelSize: Fonts.sizeRegular
-                    font.weight: Font.Medium
-                    font.letterSpacing: 0.15
-                    color: Theme.accent
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-                    opacity: root.isPlaying ? (root.isBarHovered || mediaPopup.open ? 0.92 : 0.65) : 0
-                    visible: opacity > 0.01
-                    layer.enabled: true
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 280
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blur: 0.65
-                        blurMax: 12
-                    }
-
-                }
-
-                Text {
-                    id: songText
-
-                    width: parent.width
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.songTitle
-                    font.family: Fonts.uiFont
-                    font.pixelSize: Fonts.sizeRegular
-                    font.weight: Font.Medium
-                    font.letterSpacing: 0.15
-                    color: root.isPlaying ? Theme.bright_foreground : Theme.foreground
-                    opacity: root.isPlaying ? 1 : 0.78
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 240
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 260
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                }
-
-            }
-
-        }
-
-        // Bottom live track progress hairline (only when actively playing)
-        Rectangle {
-            visible: !root.isVertical && root.trackProgress > 0.005 && parent.width > 40 && opacity > 0.01
-            opacity: root.isPlaying ? 1 : 0
-            x: 6
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 2
-            height: 1.5
-            radius: 0.75
-            width: Math.max(0, (parent.width - 12) * root.trackProgress)
-            color: Theme.withAlpha(Theme.accent, 0.72)
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 240
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
-            Behavior on width {
-                NumberAnimation {
-                    duration: 500
-                    easing.type: Easing.Linear
+                    fontFamily: Fonts.uiFont
+                    pixelSize: Fonts.sizeRegular
+                    fontWeight: Font.Medium
+                    letterSpacing: 0.15
+                    progress: root.trackProgress
+                    playing: root.isPlaying
+                    baseColor: Theme.foreground
+                    unplayedColor: Qt.rgba(1, 1, 1, 0.74)
+                    themeColor: Theme.accent
+                    posterColor: root.mediaAccent
+                    hasPosterColor: !!(root.effectiveController && root.effectiveController.hasAlbumColors)
+                    glowStrength: (root.isBarHovered || mediaPopup.open) ? 0.88 : 0.62
                 }
 
             }

@@ -456,15 +456,22 @@ PanelWindow {
                     width: parent.width
                     spacing: 2
 
-                    Text {
+                    LyricProgressText {
                         width: parent.width
+                        height: Fonts.scale(18)
                         text: root.controller && root.controller.title ? root.controller.title : "No Media"
-                        font.family: Fonts.uiFont
-                        font.pixelSize: Fonts.scale(13.5)
-                        font.weight: Fonts.weightBold
-                        color: Theme.bright_foreground
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
+                        fontFamily: Fonts.uiFont
+                        pixelSize: Fonts.scale(13.5)
+                        fontWeight: Fonts.weightBold
+                        letterSpacing: 0.1
+                        progress: root.isDraggingSeek ? root.dragProgress : (root.controller ? root.controller.progress : 0)
+                        playing: !!(root.controller && root.controller.isPlaying)
+                        baseColor: Theme.bright_foreground
+                        unplayedColor: Qt.rgba(1, 1, 1, 0.78)
+                        themeColor: Theme.accent
+                        posterColor: root.mediaAccent
+                        hasPosterColor: !!(root.controller && root.controller.hasAlbumColors)
+                        glowStrength: 0.45
                     }
 
                     Text {
@@ -505,14 +512,29 @@ PanelWindow {
                             color: Qt.rgba(1, 1, 1, progressGrooveArea.interacting ? 0.2 : 0.14)
                             clip: true
 
-                            // Clean Theme.accent active fill
+                            // Harmonized Theme + Poster active fill
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 width: Math.max(0, Math.min(parent.width, parent.width * progressGrooveArea.curProgress))
                                 radius: height / 2
-                                color: Theme.accent
+
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+
+                                    GradientStop {
+                                        position: 0
+                                        color: Theme.accent
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: (root.controller && root.controller.hasAlbumColors) ? Qt.lighter(root.mediaAccent, 1.15) : Theme.accent
+                                    }
+
+                                }
+
                             }
 
                             Behavior on height {
