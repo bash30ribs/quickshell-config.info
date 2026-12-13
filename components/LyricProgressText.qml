@@ -21,8 +21,8 @@ Item {
     // Smoothly track 500ms MPRIS progress ticks while snapping immediately on seeks or track changes
     property real smoothProgress: 0
     readonly property real activeFraction: root.playing ? Math.max(0.08, Math.min(1, root.smoothProgress)) : 0
-    readonly property real textPixelWidth: Math.min(root.width, Math.max(0, baseText.paintedWidth))
-    readonly property real sweepPx: root.playing ? (root.textPixelWidth * root.activeFraction) : 0
+    readonly property real textPixelWidth: Math.min(root.width, Math.max(0, baseMeasure.paintedWidth))
+    readonly property int splitX: root.playing ? Math.round(root.textPixelWidth * root.activeFraction) : 0
     // Keep poster highlight vivid & readable against dark glass
     readonly property color luminousPoster: {
         var c = Qt.color(root.hasPosterColor ? root.posterColor : root.themeColor);
@@ -53,8 +53,8 @@ Item {
         root.smoothProgress = Math.max(0, Math.min(1, root.progress));
     }
     Component.onCompleted: root.smoothProgress = Math.max(0, Math.min(1, root.progress))
-    implicitHeight: baseText.implicitHeight
-    implicitWidth: baseText.implicitWidth
+    implicitHeight: baseMeasure.implicitHeight
+    implicitWidth: baseMeasure.implicitWidth
 
     NumberAnimation {
         id: progressSweepAnim
@@ -65,9 +65,9 @@ Item {
         easing.type: Easing.Linear
     }
 
-    // Hidden glyph shape mask matching exact bounding box & alignment of rendered text
+    // Hidden metrics & mask text aligned 1:1 with root bounds
     Text {
-        id: glyphMask
+        id: baseMeasure
 
         anchors.fill: parent
         verticalAlignment: Text.AlignVCenter
@@ -79,102 +79,25 @@ Item {
         color: "white"
         elide: Text.ElideRight
         maximumLineCount: 1
-        layer.enabled: true
+        layer.enabled: root.playing && root.splitX > 0
         visible: false
     }
 
-    // Soft progressive glow behind the played portion of the title
+    // Disjoint LEFT slice [0 .. splitX]: played letters colored cleanly with Theme + Poster gradient (no underlying base text -> zero outline fringe)
     Item {
-        x: -6
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Math.max(0, Math.min(root.width + 6, root.sweepPx + 6))
-        clip: true
-        opacity: root.playing ? root.glowStrength : 0
-        visible: opacity > 0.01
-
-        Text {
-            x: 6
-            anchors.verticalCenter: parent.verticalCenter
-            width: root.width
-            text: root.text
-            font.family: root.fontFamily
-            font.pixelSize: root.pixelSize
-            font.weight: root.fontWeight
-            font.letterSpacing: root.letterSpacing
-            color: root.glowTint
-            elide: Text.ElideRight
-            maximumLineCount: 1
-            layer.enabled: root.playing
-
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 0.28
-                blurMax: 4
-            }
-
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 280
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-    }
-
-    // Base text (calm bar text when paused, crisp foreground while playing)
-    Text {
-        id: baseText
-
-        anchors.fill: parent
-        verticalAlignment: Text.AlignVCenter
-        text: root.text
-        font.family: root.fontFamily
-        font.pixelSize: root.pixelSize
-        font.weight: root.fontWeight
-        font.letterSpacing: root.letterSpacing
-        color: root.playing ? root.unplayedColor : root.baseColor
-        opacity: root.playing ? 1 : 0.78
-        elide: Text.ElideRight
-        maximumLineCount: 1
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 240
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 260
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-    }
-
-    // Dual-hue Theme + Poster gradient sweep across played portion of letters
-    Item {
-        id: sweepMaskClip
+        id: playedSlice
 
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: Math.max(0, Math.min(root.width, root.sweepPx))
+        width: Math.max(0, Math.min(root.width, root.splitX))
         clip: true
-        opacity: root.playing ? 1 : 0
-        visible: opacity > 0.01 && width > 0
+        visible: root.playing && width > 0
 
         Item {
             width: root.width
             height: root.height
-            layer.enabled: root.playing && sweepMaskClip.width > 0
+            layer.enabled: playedSlice.visible
 
             Rectangle {
                 anchors.left: parent.left
@@ -187,12 +110,12 @@ Item {
 
                     GradientStop {
                         position: 0
-                        color: Qt.lighter(root.themeColor, 1.08)
+                        color: Qt.lighter(root.themeColor, 1.15)
                     }
 
                     GradientStop {
                         position: 0.52
-                        color: root.hasPosterColor ? Qt.tint(root.luminousPoster, Theme.withAlpha(root.themeColor, 0.25)) : Qt.lighter(root.themeColor, 1.15)
+                        color: root.hasPosterColor ? Qt.tint(root.luminousPoster, Theme.withAlpha(root.themeColor, 0.25)) : Qt.lighter(root.themeColor, 1.2)
                     }
 
                     GradientStop {
@@ -204,17 +127,78 @@ Item {
 
             }
 
+            // Subtle crisp inner highlight confined strictly inside the glyph strokes
+            Rectangle {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(1, root.textPixelWidth)
+
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+
+                    GradientStop {
+                        position: 0.3
+                        color: Qt.rgba(1, 1, 1, 0.16)
+                    }
+
+                    GradientStop {
+                        position: 0.58
+                        color: "transparent"
+                    }
+
+                }
+
+            }
+
             layer.effect: MultiEffect {
                 maskEnabled: true
-                maskSource: glyphMask
+                maskSource: baseMeasure
             }
 
         }
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 240
-                easing.type: Easing.OutCubic
+    }
+
+    // Disjoint RIGHT slice [splitX .. width]: native crisp unplayed/paused text (identical hinting to normal bar text)
+    Item {
+        x: playedSlice.width
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Math.max(0, root.width - x)
+        clip: true
+        visible: width > 0
+
+        Text {
+            x: -playedSlice.width
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: root.width
+            verticalAlignment: Text.AlignVCenter
+            text: root.text
+            font.family: root.fontFamily
+            font.pixelSize: root.pixelSize
+            font.weight: root.fontWeight
+            font.letterSpacing: root.letterSpacing
+            color: root.playing ? root.unplayedColor : root.baseColor
+            opacity: root.playing ? 1 : 0.78
+            elide: Text.ElideRight
+            maximumLineCount: 1
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+
             }
 
         }

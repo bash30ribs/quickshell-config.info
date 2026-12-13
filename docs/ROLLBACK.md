@@ -4,6 +4,19 @@ This file tracks all system, compositor, and shell changes applied outside or al
 
 ---
 
+## 2026-12-14 (Update 17) — Strictly Inside-Glyph Specular Shine Across Bar Items
+
+### Changes Made
+1. **`~/.config/quickshell/components/LyricProgressText.qml`**
+   - Replaced separate stacked `baseText` + overlay + `MultiEffect` blur with a single `glyphMask`-clipped stack (`unplayedColor` + horizontal Theme/Poster sweep + subtle top-crest inner sheen), ensuring zero subpixel edge doubling or color spilling outside letter outlines.
+2. **`~/.config/quickshell/components/BarButton.qml`** & **`widgets/BatteryWidget.qml`**
+   - Removed the `12px` outer `MultiEffect` blur halos (`glowGrid` / battery `Row`) and replaced them with `MultiEffect` `maskEnabled` vertical specular `Theme.accent` fills strictly masked to the exact icon & text outlines on hover or popup open.
+
+### Rollback Commands
+- `git -C ~/.config/quickshell checkout 1978555 -- components/LyricProgressText.qml components/BarButton.qml widgets/BatteryWidget.qml`
+
+---
+
 ## 2026-12-14 (Update 16) — Minimalist Crisp Song Title Coloring (Reduced Glow)
 
 ### Changes Made

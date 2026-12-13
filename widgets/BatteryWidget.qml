@@ -47,14 +47,14 @@ Item {
         border.width: 0
         border.color: "transparent"
 
-        // Pure glyph-only luminous aura behind battery readout when charging/hovered/open
+        // Hidden white glyph mask sized 1:1 with contentContainer (inside-glyph shine on hover/open only)
         Row {
-            anchors.centerIn: parent
-            visible: !root.isVertical && opacity > 0.01
+            id: batMaskRow
+
+            anchors.fill: contentContainer
+            visible: false
             spacing: 2
-            z: -1
-            opacity: (batPopup.open || batButton.isHovered) ? (batPopup.open ? 0.88 : 0.65) : (root.isCharging ? 0.36 : 0)
-            layer.enabled: opacity > 0.01
+            layer.enabled: !root.isVertical && (batPopup.open || batButton.isHovered)
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -62,7 +62,7 @@ Item {
                 font.family: Fonts.uiFont
                 font.pixelSize: Fonts.sizeRegular
                 font.weight: Fonts.weightDemiBold
-                color: Theme.accent
+                color: "white"
             }
 
             Text {
@@ -72,7 +72,7 @@ Item {
                 font.family: Fonts.uiFont
                 font.pixelSize: Fonts.sizeRegular
                 font.weight: Fonts.weightDemiBold
-                color: Theme.accent
+                color: "white"
             }
 
             Text {
@@ -81,21 +81,54 @@ Item {
                 text: Icons.electricBolt
                 font.family: Icons.effectiveFont(text)
                 font.pixelSize: Fonts.sizeRegular + 1
-                color: Theme.accent
+                color: "white"
+            }
+
+        }
+
+        // Inside-the-glyph hover/open highlight (zero outer glow)
+        Item {
+            anchors.fill: contentContainer
+            opacity: (!root.isVertical && (batPopup.open || batButton.isHovered)) ? 1 : 0
+            visible: opacity > 0.01
+            layer.enabled: visible
+
+            Rectangle {
+                anchors.fill: parent
+
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+
+                    GradientStop {
+                        position: 0
+                        color: batPopup.open ? Qt.lighter(Theme.accent, 1.42) : Theme.bright_foreground
+                    }
+
+                    GradientStop {
+                        position: 0.45
+                        color: Qt.lighter(Theme.accent, 1.2)
+                    }
+
+                    GradientStop {
+                        position: 1
+                        color: Theme.accent
+                    }
+
+                }
+
             }
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: 260
+                    duration: 140
                     easing.type: Easing.OutCubic
                 }
 
             }
 
             layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 0.65
-                blurMax: 12
+                maskEnabled: true
+                maskSource: batMaskRow
             }
 
         }
@@ -106,6 +139,7 @@ Item {
 
             anchors.centerIn: parent
             visible: !root.isVertical
+            opacity: (batPopup.open || batButton.isHovered) ? 0 : 1
             spacing: 2
 
             // Battery Capacity Number
@@ -151,6 +185,14 @@ Item {
                 font.family: Icons.effectiveFont(text)
                 font.pixelSize: Fonts.sizeRegular + 1
                 color: Theme.accent
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+
             }
 
         }
