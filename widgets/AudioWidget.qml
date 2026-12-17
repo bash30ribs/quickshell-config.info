@@ -604,6 +604,14 @@ Item {
 
         }
 
+        VelocityDragBubble {
+            active: sliderRoot.dragging
+            anchorCenterX: knob.x + (knob.width / 2)
+            parentWidth: track.width
+            accentColor: sliderRoot.muted ? Theme.muted : Theme.accent
+            text: sliderRoot.muted ? "MUTED" : (Math.round(sliderRoot.liveValue) + "%")
+        }
+
         MouseArea {
             id: sliderMouse
 

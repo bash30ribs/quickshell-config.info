@@ -64,6 +64,28 @@ QtObject {
     // Passive telemetry background polling (does not execute nmcli dev wifi scans)
     property Timer pollTimer
 
+    function splitNmcliFields(line) {
+        var out = [];
+        var cur = "";
+        var escaped = false;
+        for (var i = 0; i < line.length; i++) {
+            var ch = line.charAt(i);
+            if (escaped) {
+                cur += ch;
+                escaped = false;
+            } else if (ch === "\\") {
+                escaped = true;
+            } else if (ch === ":") {
+                out.push(cur);
+                cur = "";
+            } else {
+                cur += ch;
+            }
+        }
+        out.push(cur);
+        return out;
+    }
+
     function wifiIconFor(signal) {
         return Icons.wifiSignal(signal);
     }
@@ -498,7 +520,7 @@ QtObject {
                     if (!sLine || sLine === "===SAVED===")
                         continue;
 
-                    var sParts = sLine.split(":");
+                    var sParts = root.splitNmcliFields(sLine);
                     if (sParts.length >= 2 && sParts[1].indexOf("802-11-wireless") !== -1)
                         knownSet[sParts[0]] = true;
 
@@ -515,7 +537,7 @@ QtObject {
                     if (!wLine)
                         continue;
 
-                    var wParts = wLine.split(":");
+                    var wParts = root.splitNmcliFields(wLine);
                     if (wParts.length >= 3) {
                         var isActive = (wParts[0] === "yes");
                         var ssid = wParts[1];
@@ -580,7 +602,7 @@ QtObject {
     pollTimer: Timer {
         interval: root.menuOpen ? 2500 : 15000
         repeat: true
-        running: root.menuOpen || (root.wifiEnabled && root.connectionType === "wifi")
+        running: root.menuOpen || (root.wifiEnabled && root.isConnected && root.connectionType === "wifi")
         onTriggered: root.refresh()
     }
 

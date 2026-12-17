@@ -30,9 +30,9 @@ PanelWindow {
     property int autoCloseMs: 3500
     property point lastActivityPos: Qt.point(-1, -1)
     readonly property bool searchFocused: searchInput.activeFocus || noteInput.activeFocus
-    readonly property var imageItems: root.clipboardService ? root.clipboardService.filteredItems("image", "") : []
-    readonly property var textItems: root.clipboardService ? root.clipboardService.filteredItems("text", root.searchQuery) : []
-    readonly property var fileItems: root.clipboardService ? root.clipboardService.filteredItems("file", root.searchQuery) : []
+    readonly property var imageItems: (root.isVisibleSurface && root.stage === 1 && root.clipboardService) ? root.clipboardService.filteredItems("image", "") : []
+    readonly property var textItems: (root.isVisibleSurface && root.stage === 2 && root.clipboardService) ? root.clipboardService.filteredItems("text", root.searchQuery) : []
+    readonly property var fileItems: (root.isVisibleSurface && root.stage === 3 && root.clipboardService) ? root.clipboardService.filteredItems("file", root.searchQuery) : []
     readonly property real targetDrawerHeight: {
         var topMargin = Appearance.clipboardPadding - 1;
         var bottomMargin = 8;
@@ -779,6 +779,29 @@ PanelWindow {
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.14)
                         z: 60
+                        opacity: root.searchOpen ? 0 : 1
+                        visible: opacity > 0.01
+
+                        TapGlide {
+                            id: stageTabGlide
+
+                            targetX: (Math.max(1, Math.min(3, root.stage)) - 1) * 38
+                            targetWidth: 36
+                            animationsEnabled: root.isVisibleSurface
+                        }
+
+                        Rectangle {
+                            id: stageActivePill
+
+                            y: 2
+                            x: 2 + stageTabGlide.glideX
+                            width: stageTabGlide.glideWidth
+                            height: 26
+                            radius: 13
+                            color: Theme.withAlpha(Theme.accent, 0.28)
+                            border.width: 1
+                            border.color: Theme.withAlpha(Theme.accent, 0.65)
+                        }
 
                         Row {
                             id: segmentedTabsRow
@@ -791,9 +814,7 @@ PanelWindow {
                                 height: 26
                                 width: 36
                                 radius: 13
-                                color: root.stage === 1 ? Theme.withAlpha(Theme.accent, 0.28) : (ssTabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                                border.width: root.stage === 1 ? 1 : 0
-                                border.color: root.stage === 1 ? Theme.withAlpha(Theme.accent, 0.65) : "transparent"
+                                color: (root.stage !== 1 && ssTabMouse.containsMouse) ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
@@ -826,9 +847,7 @@ PanelWindow {
                                 height: 26
                                 width: 36
                                 radius: 13
-                                color: root.stage === 2 ? Theme.withAlpha(Theme.accent, 0.28) : (txtTabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                                border.width: root.stage === 2 ? 1 : 0
-                                border.color: root.stage === 2 ? Theme.withAlpha(Theme.accent, 0.65) : "transparent"
+                                color: (root.stage !== 2 && txtTabMouse.containsMouse) ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
@@ -861,9 +880,7 @@ PanelWindow {
                                 height: 26
                                 width: 36
                                 radius: 13
-                                color: root.stage === 3 ? Theme.withAlpha(Theme.accent, 0.28) : (fileTabMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
-                                border.width: root.stage === 3 ? 1 : 0
-                                border.color: root.stage === 3 ? Theme.withAlpha(Theme.accent, 0.65) : "transparent"
+                                color: (root.stage !== 3 && fileTabMouse.containsMouse) ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
@@ -889,6 +906,14 @@ PanelWindow {
 
                                 }
 
+                            }
+
+                        }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 140
+                                easing.type: Easing.OutCubic
                             }
 
                         }
@@ -1000,72 +1025,109 @@ PanelWindow {
 
                         }
 
-                        // Search Button (Stages 2 & 3)
-                        Rectangle {
-                            visible: (root.stage === 2 || root.stage === 3) && !root.searchOpen
-                            height: 28
+                        // Spacer preserving right slot where Search Expand capsule docks when collapsed
+                        Item {
+                            visible: root.stage === 2 || root.stage === 3
                             width: 28
-                            radius: 14
-                            color: searchBtnMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.22) : Qt.rgba(1, 1, 1, 0.08)
-                            border.width: 1
-                            border.color: searchBtnMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.55) : Qt.rgba(1, 1, 1, 0.2)
+                            height: 28
+                            opacity: root.searchOpen ? 0 : 1
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: Icons.search
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: 13
-                                color: searchBtnMouse.containsMouse ? Theme.accent : Theme.foreground
-                            }
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 120
+                                }
 
-                            MouseArea {
-                                id: searchBtnMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openSearch()
                             }
 
                         }
 
-                        // Clear unpinned button
-                        GhostIconButton {
+                        // Clear unpinned button (Hold to confirm prevents accidental wipe)
+                        HoldConfirmButton {
                             glyph: Icons.clearSweep
-                            buttonSize: 28
+                            width: 28
+                            height: 28
                             glyphSize: 14
-                            destructive: true
-                            onClicked: {
+                            cornerRadius: 14
+                            holdDuration: 720
+                            opacity: root.searchOpen ? 0 : 1
+                            visible: opacity > 0.01
+                            onConfirmed: {
                                 if (root.clipboardService)
                                     root.clipboardService.clearUnpinned();
 
                             }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 130
+                                }
+
+                            }
+
                         }
 
                     }
 
-                    // Expandable Search Capsule (shown across stages 2 & 3 when search is open)
+                    // Search Expand Capsule (Icon unrolls into full search field and slides aside)
                     Rectangle {
-                        anchors.fill: parent
-                        radius: 16
-                        visible: root.searchOpen
-                        z: 70
-                        color: Qt.rgba(1, 1, 1, searchInput.activeFocus ? 0.11 : 0.075)
+                        id: searchExpandCapsule
+
+                        readonly property bool showExpanded: (root.stage === 2 || root.stage === 3) && root.searchOpen
+                        readonly property bool showIcon: root.stage === 2 || root.stage === 3
+
+                        visible: showIcon || width > 28.5
+                        anchors.right: parent.right
+                        anchors.rightMargin: showExpanded ? 0 : 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        z: 75
+                        width: showExpanded ? parent.width : 28
+                        height: showExpanded ? 32 : 28
+                        radius: showExpanded ? 16 : 14
+                        clip: true
+                        color: showExpanded ? Qt.rgba(1, 1, 1, searchInput.activeFocus ? 0.11 : 0.075) : (searchBtnMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.22) : Qt.rgba(1, 1, 1, 0.08))
                         border.width: 1
-                        border.color: searchInput.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Qt.rgba(1, 1, 1, 0.22)
+                        border.color: showExpanded ? (searchInput.activeFocus ? Theme.withAlpha(Theme.accent, 0.6) : Qt.rgba(1, 1, 1, 0.22)) : (searchBtnMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.55) : Qt.rgba(1, 1, 1, 0.2))
+
+                        // Search Glyph (stays anchored left-ish: centers at 7px when collapsed, slides gently to 12px when unrolled)
+                        Text {
+                            id: searchExpandGlyph
+
+                            x: searchExpandCapsule.showExpanded ? 12 : 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Icons.search
+                            font.family: Icons.effectiveFont(text)
+                            font.pixelSize: searchExpandCapsule.showExpanded ? 14 : 13
+                            color: searchExpandCapsule.showExpanded ? (searchInput.activeFocus ? Theme.accent : Theme.muted) : (searchBtnMouse.containsMouse ? Theme.accent : Theme.foreground)
+
+                            Behavior on x {
+                                enabled: root.isVisibleSurface
+
+                                NumberAnimation {
+                                    duration: 210
+                                    easing.type: Easing.OutCubic
+                                }
+
+                            }
+
+                        }
+
+                        MouseArea {
+                            id: searchBtnMouse
+
+                            anchors.fill: parent
+                            visible: !root.searchOpen
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openSearch()
+                        }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 12
+                            anchors.leftMargin: 34
                             anchors.rightMargin: 8
-                            spacing: 8
-
-                            Text {
-                                text: Icons.search
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: 14
-                                color: searchInput.activeFocus ? Theme.accent : Theme.muted
-                            }
+                            spacing: 6
+                            opacity: searchExpandCapsule.showExpanded ? 1 : 0
+                            visible: opacity > 0.01
 
                             Item {
                                 Layout.fillWidth: true
@@ -1115,6 +1177,61 @@ PanelWindow {
                                 glyphSize: 12
                                 cornerRadius: 11
                                 onClicked: root.closeSearch()
+                            }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: searchExpandCapsule.showExpanded ? 180 : 90
+                                    easing.type: Easing.OutCubic
+                                }
+
+                            }
+
+                        }
+
+                        Behavior on width {
+                            enabled: root.isVisibleSurface
+
+                            NumberAnimation {
+                                duration: 230
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
+                        Behavior on height {
+                            enabled: root.isVisibleSurface
+
+                            NumberAnimation {
+                                duration: 190
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
+                        Behavior on anchors.rightMargin {
+                            enabled: root.isVisibleSurface
+
+                            NumberAnimation {
+                                duration: 190
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
+                        Behavior on radius {
+                            enabled: root.isVisibleSurface
+
+                            NumberAnimation {
+                                duration: 190
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: 150
                             }
 
                         }

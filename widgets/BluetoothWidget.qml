@@ -15,12 +15,6 @@ Item {
 
     function toggle() {
         btPopup.toggle();
-        if (btPopup.open) {
-            root.service.refresh();
-            if (root.service.bluetoothEnabled)
-                root.service.scan();
-
-        }
     }
 
     implicitWidth: btButton.implicitWidth
@@ -53,26 +47,12 @@ Item {
         accentActive: root.service.connectedDevices.length > 0
         customColor: root.service.bluetoothEnabled ? (root.service.connectedDevices.length > 0 ? Theme.accent : Theme.bright_foreground) : Theme.muted
         active: btPopup.open
-        onClicked: {
-            btPopup.toggle();
-            if (btPopup.open) {
-                root.service.refresh();
-                if (root.service.bluetoothEnabled)
-                    root.service.scan();
-
-            }
-        }
+        onClicked: root.toggle()
     }
 
     Connections {
         function onRequestToggleMenu() {
-            btPopup.toggle();
-            if (btPopup.open) {
-                root.service.refresh();
-                if (root.service.bluetoothEnabled)
-                    root.service.scan();
-
-            }
+            root.toggle();
         }
 
         target: root.service
@@ -88,7 +68,7 @@ Item {
         onOpenChanged: {
             if (btPopup.open) {
                 root.service.refresh();
-                if (root.service.bluetoothEnabled && !root.service.scanning && (Date.now() - root.lastAutoScanAt > 10000)) {
+                if (root.service.bluetoothEnabled && !root.service.scanning && (Date.now() - root.lastAutoScanAt > 6000)) {
                     root.lastAutoScanAt = Date.now();
                     root.service.scan();
                 }
@@ -370,68 +350,27 @@ Item {
 
                                         }
 
-                                        // Connect Button
-                                        Rectangle {
-                                            id: connBtn
-
-                                            Layout.preferredWidth: pairedRow.isConnecting ? 80 : 58
-                                            Layout.preferredHeight: 24
+                                        // Connect Button (Button to Progress)
+                                        ProgressPillButton {
                                             Layout.alignment: Qt.AlignVCenter
-                                            radius: Appearance.radiusSmall
-                                            color: pairedRow.isConnecting ? Theme.withAlpha(Theme.accent, 0.2) : (cMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                            border.color: pairedRow.isConnecting ? Theme.accent : (cMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.12))
-                                            border.width: 1
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: pairedRow.isConnecting ? "Connecting…" : "Connect"
-                                                font.family: Fonts.uiFont
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                color: (pairedRow.isConnecting || cMouse.containsMouse) ? Theme.accent : Theme.foreground
-                                            }
-
-                                            MouseArea {
-                                                id: cMouse
-
-                                                anchors.fill: parent
-                                                enabled: !pairedRow.isConnecting
-                                                hoverEnabled: true
-                                                cursorShape: pairedRow.isConnecting ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                                onClicked: root.service.connectDevice(modelData.mac, true)
-                                            }
-
+                                            busy: pairedRow.isConnecting
+                                            activeState: false
+                                            destructiveHover: false
+                                            idleText: "Connect"
+                                            idleWidth: 56
+                                            busyWidth: 74
+                                            onClicked: root.service.connectDevice(modelData.mac, true)
                                         }
 
-                                        // Forget Button
-                                        Rectangle {
-                                            id: forgetBtn
-
-                                            Layout.preferredWidth: 24
-                                            Layout.preferredHeight: 24
+                                        // Forget Button (Hold to confirm)
+                                        HoldConfirmButton {
+                                            width: 24
+                                            height: 24
+                                            glyph: "󰅙"
+                                            glyphSize: 12
+                                            holdDuration: 650
                                             Layout.alignment: Qt.AlignVCenter
-                                            radius: Appearance.radiusSmall
-                                            color: forgetMouse.containsMouse ? Theme.darker_background : "transparent"
-                                            border.color: forgetMouse.containsMouse ? Theme.red : "transparent"
-                                            border.width: 1
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "󰅙"
-                                                font.family: Icons.effectiveFont("󰅙")
-                                                font.pixelSize: 12
-                                                color: forgetMouse.containsMouse ? Theme.red : Theme.dark_foreground
-                                            }
-
-                                            MouseArea {
-                                                id: forgetMouse
-
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.service.forgetDevice(modelData.mac)
-                                            }
-
+                                            onConfirmed: root.service.forgetDevice(modelData.mac)
                                         }
 
                                     }
@@ -458,102 +397,143 @@ Item {
                             width: parent.width
                             height: 1
                             color: Qt.rgba(1, 1, 1, 0.12)
-                            visible: root.service.pairedDevices.length > 0 && root.service.availableDevices.length > 0
+                            visible: root.service.pairedDevices.length > 0 && (root.service.availableDevices.length > 0 || root.service.scanning)
                         }
 
-                        // ── Available Devices Section ─────────────────
+                        // ── Available Devices Section (with Skeleton Handoff) ────────
                         Column {
+                            readonly property bool hasAvail: root.service.availableDevices.length > 0
+
                             width: parent.width
                             spacing: 4
-                            visible: root.service.availableDevices.length > 0
+                            visible: hasAvail || root.service.scanning
 
-                            Text {
-                                text: "AVAILABLE DEVICES"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: Theme.muted
+                            Item {
+                                width: parent.width
+                                height: 16
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "AVAILABLE DEVICES"
+                                    font.family: Fonts.uiFont
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: Theme.muted
+                                }
+
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: root.service.scanning
+                                    text: "Scanning…"
+                                    font.family: Fonts.uiFont
+                                    font.pixelSize: 9
+                                    color: Theme.accent
+                                }
+
                             }
 
-                            Repeater {
-                                model: root.service.availableDevices
+                            Item {
+                                width: parent.width
+                                height: (root.service.availableDevices.length > 0) ? availCol.implicitHeight : btSkel.implicitHeight
+                                clip: true
 
-                                delegate: Rectangle {
-                                    id: availRow
+                                SkeletonShimmerRow {
+                                    id: btSkel
 
-                                    required property var modelData
-                                    readonly property bool isPairing: root.service.pairingMac === modelData.mac
-                                    readonly property bool isConnecting: root.service.connectingMac === modelData.mac
-                                    readonly property bool hasError: root.service.actionErrorMac === modelData.mac
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    loading: root.service.scanning && root.service.availableDevices.length === 0
+                                    hasData: root.service.availableDevices.length > 0
+                                    rowCount: 3
+                                    rowHeight: 36
+                                    rowSpacing: 4
+                                    z: 5
+                                }
+
+                                Column {
+                                    id: availCol
 
                                     width: parent.width
-                                    height: (isPairing || isConnecting || hasError) ? 44 : 36
-                                    radius: Appearance.radiusSmall
-                                    color: (isPairing || isConnecting) ? Theme.withAlpha(Theme.accent, 0.18) : (aMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent")
-                                    border.color: (isPairing || isConnecting) ? Theme.accent : "transparent"
-                                    border.width: (isPairing || isConnecting) ? 1 : 0
+                                    spacing: 4
+                                    opacity: root.service.availableDevices.length > 0 ? 1 : 0
 
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 8
-                                        spacing: 10
+                                    Repeater {
+                                        model: root.service.availableDevices
 
-                                        Text {
-                                            text: "󰂯"
-                                            font.family: Icons.effectiveFont("󰂯")
-                                            font.pixelSize: 14
-                                            color: (isPairing || isConnecting) ? Theme.accent : Theme.dark_foreground
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
+                                        delegate: Rectangle {
+                                            id: availRow
 
-                                        Column {
-                                            Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignVCenter
-                                            spacing: 1
+                                            required property var modelData
+                                            readonly property bool isPairing: root.service.pairingMac === modelData.mac
+                                            readonly property bool isConnecting: root.service.connectingMac === modelData.mac
+                                            readonly property bool hasError: root.service.actionErrorMac === modelData.mac
 
-                                            Text {
-                                                text: modelData.name || modelData.mac
-                                                font.family: Fonts.uiFont
-                                                font.pixelSize: 11
-                                                color: Theme.foreground
-                                                elide: Text.ElideRight
-                                                Layout.fillWidth: true
-                                            }
-
-                                            Text {
-                                                visible: availRow.isPairing || availRow.isConnecting || availRow.hasError
-                                                text: availRow.isPairing ? "Pairing..." : (availRow.isConnecting ? "Connecting..." : (availRow.hasError ? root.service.actionErrorMessage : ""))
-                                                font.family: Fonts.uiFont
-                                                font.pixelSize: 9
-                                                color: (availRow.isPairing || availRow.isConnecting) ? Theme.accent : Theme.red
-                                            }
-
-                                        }
-
-                                        // Pair/Connect Button
-                                        Rectangle {
-                                            Layout.preferredWidth: (availRow.isPairing || availRow.isConnecting) ? 72 : 48
-                                            Layout.preferredHeight: 24
-                                            Layout.alignment: Qt.AlignVCenter
+                                            width: parent.width
+                                            height: (isPairing || isConnecting || hasError) ? 44 : 36
                                             radius: Appearance.radiusSmall
-                                            color: (availRow.isPairing || availRow.isConnecting) ? Theme.withAlpha(Theme.accent, 0.2) : (pairMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
-                                            border.color: (availRow.isPairing || availRow.isConnecting) ? Theme.accent : (pairMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.12))
-                                            border.width: 1
+                                            color: (isPairing || isConnecting) ? Theme.withAlpha(Theme.accent, 0.18) : (aMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent")
+                                            border.color: (isPairing || isConnecting) ? Theme.accent : "transparent"
+                                            border.width: (isPairing || isConnecting) ? 1 : 0
 
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: availRow.isPairing ? "Pairing…" : (availRow.isConnecting ? "Connecting…" : "Pair")
-                                                font.family: Fonts.uiFont
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                color: (availRow.isPairing || availRow.isConnecting || pairMouse.containsMouse) ? Theme.accent : Theme.foreground
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 8
+                                                spacing: 10
+
+                                                Text {
+                                                    text: "󰂯"
+                                                    font.family: Icons.effectiveFont("󰂯")
+                                                    font.pixelSize: 14
+                                                    color: (isPairing || isConnecting) ? Theme.accent : Theme.dark_foreground
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                }
+
+                                                Column {
+                                                    Layout.fillWidth: true
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
+
+                                                    Text {
+                                                        text: modelData.name || modelData.mac
+                                                        font.family: Fonts.uiFont
+                                                        font.pixelSize: 11
+                                                        color: Theme.foreground
+                                                        elide: Text.ElideRight
+                                                        Layout.fillWidth: true
+                                                    }
+
+                                                    Text {
+                                                        visible: availRow.isPairing || availRow.isConnecting || availRow.hasError
+                                                        text: availRow.isPairing ? "Pairing..." : (availRow.isConnecting ? "Connecting..." : (availRow.hasError ? root.service.actionErrorMessage : ""))
+                                                        font.family: Fonts.uiFont
+                                                        font.pixelSize: 9
+                                                        color: (availRow.isPairing || availRow.isConnecting) ? Theme.accent : Theme.red
+                                                    }
+
+                                                }
+
+                                                // Pair/Connect Button (Button to Progress)
+                                                ProgressPillButton {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    busy: availRow.isPairing || availRow.isConnecting
+                                                    destructiveHover: false
+                                                    idleText: "Pair"
+                                                    idleWidth: 48
+                                                    busyWidth: 72
+                                                    onClicked: root.service.pairDevice(modelData.mac)
+                                                }
+
                                             }
 
                                             MouseArea {
-                                                id: pairMouse
+                                                id: aMouse
 
                                                 anchors.fill: parent
+                                                anchors.rightMargin: (availRow.isPairing || availRow.isConnecting) ? 80 : 58
                                                 enabled: !availRow.isPairing && !availRow.isConnecting
                                                 hoverEnabled: true
                                                 cursorShape: (availRow.isPairing || availRow.isConnecting) ? Qt.ArrowCursor : Qt.PointingHandCursor
@@ -564,15 +544,20 @@ Item {
 
                                     }
 
-                                    MouseArea {
-                                        id: aMouse
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: 220
+                                            easing.type: Easing.OutCubic
+                                        }
 
-                                        anchors.fill: parent
-                                        anchors.rightMargin: (availRow.isPairing || availRow.isConnecting) ? 80 : 58
-                                        enabled: !availRow.isPairing && !availRow.isConnecting
-                                        hoverEnabled: true
-                                        cursorShape: (availRow.isPairing || availRow.isConnecting) ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                        onClicked: root.service.pairDevice(modelData.mac)
+                                    }
+
+                                }
+
+                                Behavior on height {
+                                    NumberAnimation {
+                                        duration: 200
+                                        easing.type: Easing.OutCubic
                                     }
 
                                 }
@@ -585,7 +570,7 @@ Item {
                         Item {
                             width: parent.width
                             height: 40
-                            visible: root.service.connectedDevices.length === 0 && root.service.pairedDevices.length === 0 && root.service.availableDevices.length === 0
+                            visible: root.service.connectedDevices.length === 0 && root.service.pairedDevices.length === 0 && root.service.availableDevices.length === 0 && !root.service.scanning
 
                             Text {
                                 anchors.centerIn: parent

@@ -657,3 +657,39 @@ git revert 8d7382f
 # Or inspect exact diff:
 git show 8d7382f
 ```
+
+---
+
+## 2026-12-17 — System Optimization & Purposeful Motion Micro-Interactions (`05663f0..HEAD`)
+
+### Summary of Changes
+1. **Runtime & Service Optimizations**:
+   - `clipboard/ClipboardDrawer.qml`: Gated `imageItems`, `textItems`, and `fileItems` `filteredItems()` evaluation on `root.isVisibleSurface && root.stage === <1|2|3>` so closed drawers and inactive stages perform zero background filtering.
+   - `services/NetworkService.qml`: Added `splitNmcliFields()` for escaped `\\:` parsing in `nmcli -t` output and gated `pollTimer` to run only when `menuOpen || (wifiEnabled && isConnected && connectionType === "wifi")`, relying on `nmcli monitor` when idle/disconnected.
+   - `widgets/NetworkWidget.qml`, `widgets/BluetoothWidget.qml`: Deduplicated redundant `refresh()` / `scan()` invocations across `toggle()` / `onClicked` and `onOpenChanged`.
+2. **Shared Micro-Interaction Components (`components/`)**:
+   - `TapGlide.qml`, `ToggleSwitch.qml`, `GlassSelectionPill.qml`, `widgets/ControlCenterWidget.qml`, `powermenu/PowerMenu.qml`, `clipboard/ClipboardDrawer.qml`: **Squash** toggle knob stretch-and-land and front-edge-first **Tap Pill Glide** across switches and segmented controls.
+   - `theme/Appearance.qml`, `components/PopupCard.qml`, `widgets/MediaIslandPopup.qml`: **Origin Aware Menu** computing exact per-anchor scale origin via `computeBarPopupOrigin()`.
+   - `MagneticField.qml`, `powermenu/PowerMenu.qml`, `widgets/ControlCenterWidget.qml`, `components/PowerConfirmDialog.qml`: **Magnetic Button** pointer-tracking container and inner-label parallax depth.
+   - `VelocityDragBubble.qml`, `widgets/AudioWidget.qml`, `widgets/MonitorWidget.qml`, `widgets/MediaIslandPopup.qml`: **Velocity Tilt** live value/timestamp drag bubbles swinging dynamically with drag velocity and settling to rest.
+   - `HoldConfirmButton.qml`, `widgets/NetworkWidget.qml`, `widgets/BluetoothWidget.qml`, `clipboard/ClipboardDrawer.qml`: **Hold to confirm** with drain-back on early release for Wi-Fi `Forget`, Bluetooth `Forget`, and Clipboard `Clear Unpinned`.
+   - `ProgressPillButton.qml`, `SkeletonShimmerRow.qml`, `widgets/NetworkWidget.qml`, `widgets/BluetoothWidget.qml`: **Button to Progress** morphing pills (`Connect`/`Join`/`Pair`) and **Skeleton Handoff** shimmer unveils while scanning.
+   - `clipboard/ClipboardDrawer.qml`: **Search Expand** smooth unrolling search capsule (`Stages 2 & 3`).
+   - `LiquidHeartButton.qml`, `services/ClipboardService.qml`, `clipboard/ClipboardFileRow.qml`, `clipboard/ClipboardTextRow.qml`, `clipboard/ClipboardImageCard.qml`: Glass **Liquid Heart** fill-and-slosh pin/favorite toggle across all clipboard item cards/rows.
+
+### Rollback Commands
+To revert to the previous state (`05663f0`):
+
+```bash
+cd "$HOME/.config/quickshell"
+git checkout 05663f0 -- clipboard/ components/ powermenu/ services/ theme/ widgets/
+rm -f components/HoldConfirmButton.qml \
+      components/LiquidHeartButton.qml \
+      components/MagneticField.qml \
+      components/ProgressPillButton.qml \
+      components/SkeletonShimmerRow.qml \
+      components/TapGlide.qml \
+      components/VelocityDragBubble.qml
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```

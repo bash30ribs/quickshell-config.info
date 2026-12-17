@@ -16,13 +16,6 @@ Item {
 
     function toggle() {
         netPopup.toggle();
-        if (netPopup.open) {
-            root.service.menuOpen = true;
-            root.service.refresh();
-            root.service.scanWifi(false);
-            root.showPasswordInput = false;
-            root.showQrView = false;
-        }
     }
 
     onSelectedSsidChanged: {
@@ -648,7 +641,7 @@ Item {
 
                             }
 
-                            Rectangle {
+                            ProgressPillButton {
                                 id: joinBtn
 
                                 readonly property bool isJoining: root.service.connectingSsid === root.selectedSsid
@@ -662,27 +655,14 @@ Item {
                                     pwInput.text = "";
                                 }
 
-                                width: isJoining ? 70 : 56
-                                height: 28
-                                radius: Appearance.radiusSmall
-                                color: Theme.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: joinBtn.isJoining ? "Joining…" : "Join"
-                                    font.family: Fonts.uiFont
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: Theme.bright_foreground
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    enabled: !joinBtn.isJoining
-                                    cursorShape: joinBtn.isJoining ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                    onClicked: joinBtn.join()
-                                }
-
+                                busy: joinBtn.isJoining
+                                solidAccent: true
+                                destructiveHover: false
+                                idleText: "Join"
+                                idleWidth: 56
+                                busyWidth: 70
+                                buttonHeight: 28
+                                onClicked: joinBtn.join()
                             }
 
                             Rectangle {
@@ -818,78 +798,41 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
-                                    // Connect / Disconnect Button
-                                    Rectangle {
+                                    // Connect / Disconnect Button (Button to Progress)
+                                    ProgressPillButton {
                                         id: connBtn
 
-                                        width: knownRow.isConnecting ? 76 : (knownRow.isConnected ? 68 : 54)
-                                        height: 24
-                                        radius: Appearance.radiusSmall
-                                        color: knownRow.isConnecting ? Theme.withAlpha(Theme.accent, 0.2) : (knownRow.isConnected ? (connMouse.containsMouse ? Qt.rgba(1, 0.3, 0.3, 0.2) : Qt.rgba(1, 1, 1, 0.06)) : (connMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.22) : Qt.rgba(1, 1, 1, 0.06)))
-                                        border.color: knownRow.isConnecting ? Theme.accent : (knownRow.isConnected ? (connMouse.containsMouse ? Theme.red : Qt.rgba(1, 1, 1, 0.12)) : (connMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.12)))
-                                        border.width: 1
+                                        busy: knownRow.isConnecting
+                                        activeState: knownRow.isConnected
+                                        idleText: "Connect"
+                                        activeText: "Disconnect"
+                                        idleWidth: 54
+                                        activeWidth: 68
+                                        busyWidth: 76
                                         anchors.verticalCenter: parent.verticalCenter
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: knownRow.isConnecting ? "Connecting…" : (knownRow.isConnected ? "Disconnect" : "Connect")
-                                            font.family: Fonts.uiFont
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                            color: knownRow.isConnecting ? Theme.accent : (knownRow.isConnected ? (connMouse.containsMouse ? Theme.red : Theme.foreground) : (connMouse.containsMouse ? Theme.accent : Theme.foreground))
+                                        onClicked: {
+                                            root.selectedSsid = knownRow.modelData.ssid;
+                                            if (knownRow.isConnected)
+                                                root.service.disconnectNetwork(knownRow.modelData.ssid);
+                                            else
+                                                root.service.connectToNetwork(knownRow.modelData.ssid, "");
                                         }
-
-                                        MouseArea {
-                                            id: connMouse
-
-                                            anchors.fill: parent
-                                            enabled: !knownRow.isConnecting
-                                            hoverEnabled: true
-                                            cursorShape: knownRow.isConnecting ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.selectedSsid = knownRow.modelData.ssid;
-                                                if (knownRow.isConnected)
-                                                    root.service.disconnectNetwork(knownRow.modelData.ssid);
-                                                else
-                                                    root.service.connectToNetwork(knownRow.modelData.ssid, "");
-                                            }
-                                        }
-
                                     }
 
-                                    // Forget Button
-                                    Rectangle {
+                                    // Forget Button (Hold to confirm)
+                                    HoldConfirmButton {
                                         id: fgtBtn
 
                                         width: 48
                                         height: 24
-                                        radius: Appearance.radiusSmall
-                                        color: fgtMouse.containsMouse ? Qt.rgba(1, 0.3, 0.3, 0.2) : Qt.rgba(1, 1, 1, 0.06)
-                                        border.color: fgtMouse.containsMouse ? Theme.red : Qt.rgba(1, 1, 1, 0.12)
-                                        border.width: 1
+                                        text: "Forget"
+                                        holdingText: "Hold…"
+                                        holdDuration: 650
                                         anchors.verticalCenter: parent.verticalCenter
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "Forget"
-                                            font.family: Fonts.uiFont
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                            color: fgtMouse.containsMouse ? Theme.red : Theme.muted
+                                        onConfirmed: {
+                                            root.selectedSsid = knownRow.modelData.ssid;
+                                            root.service.forgetNetwork(knownRow.modelData.ssid);
                                         }
-
-                                        MouseArea {
-                                            id: fgtMouse
-
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.selectedSsid = knownRow.modelData.ssid;
-                                                root.service.forgetNetwork(knownRow.modelData.ssid);
-                                            }
-                                        }
-
                                     }
 
                                 }
@@ -922,23 +865,55 @@ Item {
                 Column {
                     width: parent.width
                     spacing: 6
-                    visible: root.service.otherNetworks.length > 0
+                    visible: root.service.wifiEnabled && (root.service.otherNetworks.length > 0 || root.service.scanning)
 
-                    Text {
-                        text: "OTHER NETWORKS"
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 11
-                        font.bold: true
-                        font.letterSpacing: 1
-                        color: Theme.glassLabel
+                    Item {
+                        width: parent.width
+                        height: 16
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "OTHER NETWORKS"
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 11
+                            font.bold: true
+                            font.letterSpacing: 1
+                            color: Theme.glassLabel
+                        }
+
+                        Text {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.service.scanning
+                            text: "Scanning…"
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 10
+                            color: Theme.accent
+                        }
+
                     }
 
-                    // Scrollable list for other networks
+                    // Scrollable list with Skeleton Handoff (shimmer unveils real results)
                     Rectangle {
+                        readonly property bool hasResults: root.service.otherNetworks.length > 0
+
                         width: parent.width
-                        height: Math.min(140, root.service.otherNetworks.length * 36)
+                        height: hasResults ? Math.min(140, root.service.otherNetworks.length * 36) : 110
                         color: "transparent"
                         clip: true
+
+                        SkeletonShimmerRow {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            loading: root.service.scanning && !parent.hasResults
+                            hasData: parent.hasResults
+                            rowCount: 3
+                            rowHeight: 34
+                            rowSpacing: 4
+                            z: 5
+                        }
 
                         ListView {
                             id: otherList
@@ -947,6 +922,15 @@ Item {
                             spacing: 2
                             model: root.service.otherNetworks
                             boundsBehavior: Flickable.StopAtBounds
+                            opacity: parent.hasResults ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+
+                            }
 
                             delegate: Rectangle {
                                 id: otherRow
@@ -1020,41 +1004,21 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
-                                    // Connect Button
-                                    Rectangle {
-                                        width: otherRow.isConnecting ? 76 : 54
-                                        height: 24
-                                        radius: Appearance.radiusSmall
-                                        color: otherRow.isConnecting ? Theme.withAlpha(Theme.accent, 0.2) : (oConnMouse.containsMouse ? Theme.withAlpha(Theme.accent, 0.22) : Qt.rgba(1, 1, 1, 0.06))
-                                        border.color: otherRow.isConnecting ? Theme.accent : (oConnMouse.containsMouse ? Theme.accent : Qt.rgba(1, 1, 1, 0.12))
-                                        border.width: 1
+                                    // Connect Button (Button to Progress)
+                                    ProgressPillButton {
+                                        busy: otherRow.isConnecting
+                                        destructiveHover: false
+                                        idleText: "Connect"
+                                        idleWidth: 54
+                                        busyWidth: 76
                                         anchors.verticalCenter: parent.verticalCenter
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: otherRow.isConnecting ? "Connecting…" : "Connect"
-                                            font.family: Fonts.uiFont
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                            color: (otherRow.isConnecting || oConnMouse.containsMouse) ? Theme.accent : Theme.foreground
+                                        onClicked: {
+                                            root.selectedSsid = otherRow.modelData.ssid;
+                                            if (otherRow.modelData.isSecured)
+                                                root.showPasswordInput = true;
+                                            else
+                                                root.service.connectToNetwork(root.selectedSsid, "");
                                         }
-
-                                        MouseArea {
-                                            id: oConnMouse
-
-                                            anchors.fill: parent
-                                            enabled: !otherRow.isConnecting
-                                            hoverEnabled: true
-                                            cursorShape: otherRow.isConnecting ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.selectedSsid = otherRow.modelData.ssid;
-                                                if (otherRow.modelData.isSecured)
-                                                    root.showPasswordInput = true;
-                                                else
-                                                    root.service.connectToNetwork(root.selectedSsid, "");
-                                            }
-                                        }
-
                                     }
 
                                 }
@@ -1076,6 +1040,14 @@ Item {
                                     }
                                 }
 
+                            }
+
+                        }
+
+                        Behavior on height {
+                            NumberAnimation {
+                                duration: 200
+                                easing.type: Easing.OutCubic
                             }
 
                         }

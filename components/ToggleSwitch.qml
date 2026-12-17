@@ -1,11 +1,12 @@
-import QtQuick
 import "../theme"
+import QtQuick
 
 Item {
     id: root
 
     property bool checked: false
     property bool interactive: true
+
     signal toggled()
 
     implicitWidth: Appearance.toggleTrackWidth
@@ -16,6 +17,7 @@ Item {
     // Rectangular Toggle Switch matching Speaker switch
     Rectangle {
         id: track
+
         width: Appearance.toggleTrackWidth
         height: Appearance.toggleTrackHeight
         radius: Appearance.toggleTrackRadius
@@ -24,35 +26,55 @@ Item {
         border.color: Theme.selection
         border.width: Appearance.toggleBorderWidth
 
-        Behavior on color {
-            ColorAnimation { duration: 120 }
+        TapGlide {
+            id: thumbGlide
+
+            targetX: root.checked ? (track.width - Appearance.toggleThumbSize - 3) : 3
+            targetWidth: Appearance.toggleThumbSize
+            fastDuration: 80
+            slowDuration: 155
+            animationsEnabled: true
         }
 
         Rectangle {
             id: thumb
-            width: Appearance.toggleThumbSize
-            height: Appearance.toggleThumbSize
-            radius: Appearance.toggleThumbRadius
+
+            readonly property real baseSize: Appearance.toggleThumbSize
+            readonly property real stretchDelta: Math.max(0, thumbGlide.glideWidth - baseSize)
+
+            width: Math.max(baseSize, thumbGlide.glideWidth)
+            height: Math.max(baseSize - 2.5, baseSize - (stretchDelta * 0.25))
+            radius: Math.min(Appearance.toggleThumbRadius, height / 2)
             anchors.verticalCenter: parent.verticalCenter
-            x: root.checked ? (track.width - width - 3) : 3
+            x: thumbGlide.glideX
             color: root.checked ? Theme.accent : Theme.muted
 
-            Behavior on x {
-                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            Behavior on color {
+                ColorAnimation {
+                    duration: 120
+                }
+
             }
 
-            Behavior on color {
-                ColorAnimation { duration: 120 }
-            }
         }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 120
+            }
+
+        }
+
     }
 
     MouseArea {
         id: mouseArea
+
         anchors.fill: parent
         enabled: root.interactive
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.toggled()
     }
+
 }

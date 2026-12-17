@@ -95,7 +95,8 @@ PanelWindow {
         if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
             return false;
 
-        var keyMap = ({});
+        var keyMap = ({
+        });
         keyMap[Qt.Key_L] = "l";
         keyMap[Qt.Key_K] = "k";
         keyMap[Qt.Key_O] = "o";
@@ -103,12 +104,10 @@ PanelWindow {
         keyMap[Qt.Key_T] = "t";
         keyMap[Qt.Key_P] = "p";
         var ch = keyMap[key] || "";
-
         if (ch.length === 0) {
             root.resetPowerChord();
             return false;
         }
-
         var nextChord = root.powerKeyBuffer + ch;
         var chordActionIndex = {
             "lk": 0,
@@ -123,14 +122,12 @@ PanelWindow {
             root.actions[idx].exec();
             return true;
         }
-
         if (ch === "l" || ch === "r" || ch === "p") {
             root.powerKeyBuffer = ch;
             powerChordTimer.restart();
             root.powerIndex = (ch === "l") ? 0 : (ch === "r" ? 2 : 3);
             return true;
         }
-
         root.resetPowerChord();
         return false;
     }
@@ -335,6 +332,11 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
+    onCurrentViewChanged: {
+        if (root.currentView !== "power")
+            root.resetPowerChord();
+
+    }
 
     anchors {
         top: true
@@ -591,11 +593,6 @@ PanelWindow {
         target: "wallpaperswitcher"
     }
 
-    onCurrentViewChanged: {
-        if (root.currentView !== "power")
-            root.resetPowerChord();
-    }
-
     Timer {
         id: powerChordTimer
 
@@ -773,15 +770,11 @@ PanelWindow {
                     border.width: 1
                     border.color: Theme.withAlpha(Theme.glassBorderColor, 0.22)
 
-                    // Sliding Active Indicator Pill
-                    Rectangle {
-                        id: activeTabPill
+                    // Sliding Active Indicator Pill (Tap Pill Glide)
+                    TapGlide {
+                        id: powerTabGlide
 
-                        y: 2
-                        height: 24
-                        radius: 12
-                        color: Theme.accent
-                        x: {
+                        targetX: {
                             if (root.currentView === "power")
                                 return 4;
 
@@ -790,7 +783,7 @@ PanelWindow {
 
                             return sessionTabBtn.width + themeTabBtn.width + 4;
                         }
-                        width: {
+                        targetWidth: {
                             if (root.currentView === "power")
                                 return sessionTabBtn.width;
 
@@ -799,24 +792,18 @@ PanelWindow {
 
                             return wallpaperTabBtn.width;
                         }
+                        animationsEnabled: root.isOpen
+                    }
 
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: 200
-                                easing.type: Easing.OutBack
-                                easing.overshoot: 1.15
-                            }
+                    Rectangle {
+                        id: activeTabPill
 
-                        }
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: 160
-                                easing.type: Easing.OutCubic
-                            }
-
-                        }
-
+                        y: 2
+                        height: 24
+                        radius: 12
+                        color: Theme.accent
+                        x: powerTabGlide.glideX
+                        width: powerTabGlide.glideWidth
                     }
 
                     Row {
@@ -1169,6 +1156,23 @@ PanelWindow {
                                 height: 64
                                 scale: actionBtn.isActive ? 1.08 : (btnMouse.containsMouse ? 1.03 : 1)
 
+                                HoverHandler {
+                                    id: tileHover
+                                }
+
+                                MagneticField {
+                                    id: tileMag
+
+                                    hovered: btnMouse.containsMouse
+                                    pressed: btnMouse.pressed
+                                    pointerX: tileHover.point.position.x
+                                    pointerY: tileHover.point.position.y
+                                    targetWidth: actionBtn.width
+                                    targetHeight: actionBtn.height
+                                    containerShift: 3.5
+                                    labelShift: 6
+                                }
+
                                 Rectangle {
                                     id: btnBg
 
@@ -1207,6 +1211,11 @@ PanelWindow {
                                         font.pixelSize: 28
                                         color: actionBtn.isActive ? Theme.darker_background : (actionBtn.modelData.isUrgent ? Theme.urgent : Theme.foreground)
 
+                                        transform: Translate {
+                                            x: tileMag.labelX - tileMag.containerX
+                                            y: tileMag.labelY - tileMag.containerY
+                                        }
+
                                         Behavior on color {
                                             ColorAnimation {
                                                 duration: 160
@@ -1214,6 +1223,11 @@ PanelWindow {
 
                                         }
 
+                                    }
+
+                                    transform: Translate {
+                                        x: tileMag.containerX
+                                        y: tileMag.containerY
                                     }
 
                                     Behavior on radius {

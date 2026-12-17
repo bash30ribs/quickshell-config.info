@@ -12,18 +12,27 @@ Rectangle {
 
     property int targetX: 0
     property int targetWidth: 0
+    property bool animationsEnabled: true
     property color pillColor: Qt.tint(Qt.rgba(1, 1, 1, Appearance.hyprglassEnabled ? 0.1 : 0.14), Theme.withAlpha(Theme.accent, 0.14))
     property color rimColor: Qt.tint(Qt.rgba(1, 1, 1, 0.34), Theme.withAlpha(Theme.accent, 0.38))
     property int pillRadius: height / 2
 
-    x: targetX
-    width: targetWidth
+    x: Math.round(pillGlide.glideX)
+    width: Math.round(pillGlide.glideWidth)
     radius: pillRadius
     color: pillColor
     border.color: rimColor
     border.width: 1
     clip: true
     antialiasing: true
+
+    TapGlide {
+        id: pillGlide
+
+        targetX: root.targetX
+        targetWidth: root.targetWidth
+        animationsEnabled: root.animationsEnabled
+    }
 
     // Top diffuse specular arc
     Rectangle {
@@ -76,24 +85,6 @@ Rectangle {
                 color: Qt.rgba(1, 1, 1, 0.12)
             }
 
-        }
-
-    }
-
-    // Smooth Spring Animation on Position & Width Transitions
-    Behavior on x {
-        NumberAnimation {
-            duration: 220
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.15
-        }
-
-    }
-
-    Behavior on width {
-        NumberAnimation {
-            duration: 200
-            easing.type: Easing.OutCubic
         }
 
     }

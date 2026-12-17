@@ -11,6 +11,8 @@ QtObject {
     property int fileCount: 0
     property int pinnedCount: 0
     property string copiedFeedbackId: ""
+    property string recentPinId: ""
+    property double recentPinAt: 0
     readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/src/qdeck-clipboard.py"
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/qdeck/clipboard"
     readonly property string historyPath: root.stateDir + "/history.json"
@@ -147,6 +149,8 @@ QtObject {
         if (!itemId)
             return ;
 
+        root.recentPinId = itemId;
+        root.recentPinAt = Date.now();
         Quickshell.execDetached(["python3", root.scriptPath, "pin", itemId]);
     }
 

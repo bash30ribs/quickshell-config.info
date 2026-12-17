@@ -252,6 +252,15 @@ Item {
                 spacing: 7
                 visible: !rowRoot.isHovered && !rowRoot.isCopiedNow
 
+                Text {
+                    visible: rowRoot.modelData.pinned === true
+                    text: "♥"
+                    font.family: Fonts.uiFont
+                    font.pixelSize: 11
+                    color: Theme.red
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
                 Rectangle {
                     visible: rowRoot.badgeTag.length > 0
                     anchors.verticalCenter: parent.verticalCenter
@@ -347,6 +356,21 @@ Item {
                         glyphSize: 12
                         cornerRadius: 11
                         onClicked: rowRoot.copyRequested(rowRoot.modelData.id)
+                    }
+
+                    LiquidHeartButton {
+                        id: pinBtn
+
+                        buttonSize: 22
+                        heartSize: 12
+                        active: rowRoot.modelData.pinned === true
+                        resumeService: rowRoot.clipboardService
+                        resumeId: rowRoot.modelData.id || ""
+                        onClicked: {
+                            if (rowRoot.clipboardService)
+                                rowRoot.clipboardService.togglePin(rowRoot.modelData.id);
+
+                        }
                     }
 
                     GhostIconButton {

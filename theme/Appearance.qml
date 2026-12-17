@@ -314,4 +314,27 @@ QtObject {
         return Qt.point(px, py);
     }
 
+    function computeBarPopupOrigin(anchorItem, cardX, cardY, contentW, contentH, fallbackW, fallbackH) {
+        var defaultX = root.barIsLeft ? 0 : (root.barIsRight ? contentW : (contentW / 2));
+        var defaultY = root.barIsTop ? 0 : (root.barIsBottom ? contentH : (contentH / 2));
+        if (!anchorItem)
+            return Qt.point(defaultX, defaultY);
+
+        var origin = root.computeBarScreenOrigin(anchorItem, fallbackW, fallbackH);
+        var pt = anchorItem.mapToItem(null, 0, 0);
+        var anchorScreenX = origin.x + pt.x + (anchorItem.width / 2);
+        var anchorScreenY = origin.y + pt.y + (anchorItem.height / 2);
+        var relX = Math.max(14, Math.min(contentW - 14, anchorScreenX - cardX));
+        var relY = Math.max(12, Math.min(contentH - 12, anchorScreenY - cardY));
+        if (root.barIsTop)
+            relY = 0;
+        else if (root.barIsBottom)
+            relY = contentH;
+        else if (root.barIsLeft)
+            relX = 0;
+        else if (root.barIsRight)
+            relX = contentW;
+        return Qt.point(Math.round(relX), Math.round(relY));
+    }
+
 }

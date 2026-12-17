@@ -259,6 +259,30 @@ Item {
             }
         }
 
+        // Favorite Heart Badge at rest when pinned
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 6
+            width: 22
+            height: 22
+            radius: 11
+            color: Qt.rgba(14, 16, 20, 0.82)
+            border.width: 1
+            border.color: Theme.withAlpha(Theme.red, 0.55)
+            visible: imgCard.modelData.pinned === true && !imgCard.isHovered
+            z: 24
+
+            Text {
+                anchors.centerIn: parent
+                text: "♥"
+                font.family: Fonts.uiFont
+                font.pixelSize: 11
+                color: Theme.red
+            }
+
+        }
+
         // Hover Top-Right Frosted Floating Action Pill (isolated from body tap/drag)
         Rectangle {
             id: imgActionPill
@@ -311,6 +335,22 @@ Item {
                     cornerRadius: 11
                     darkSurface: true
                     onClicked: imgCard.editRequested(imgCard.modelData.path)
+                }
+
+                LiquidHeartButton {
+                    id: pinBtn
+
+                    buttonSize: 22
+                    heartSize: 12
+                    darkSurface: true
+                    active: imgCard.modelData.pinned === true
+                    resumeService: imgCard.clipboardService
+                    resumeId: imgCard.modelData.id || ""
+                    onClicked: {
+                        if (imgCard.clipboardService)
+                            imgCard.clipboardService.togglePin(imgCard.modelData.id);
+
+                    }
                 }
 
                 GhostIconButton {

@@ -262,14 +262,15 @@ Item {
                     onClicked: rowRoot.copyRequested(rowRoot.modelData.id)
                 }
 
-                // Pin
-                GhostIconButton {
+                // Favorite / Pin (Liquid Heart)
+                LiquidHeartButton {
                     id: pinBtn
 
-                    glyph: Icons.pin
                     buttonSize: 26
-                    glyphSize: 13
+                    heartSize: 13
                     active: rowRoot.modelData.pinned === true
+                    resumeService: rowRoot.clipboardService
+                    resumeId: rowRoot.modelData.id || ""
                     onClicked: {
                         if (rowRoot.clipboardService)
                             rowRoot.clipboardService.togglePin(rowRoot.modelData.id);

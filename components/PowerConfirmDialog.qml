@@ -223,6 +223,23 @@ PanelWindow {
                     border.color: cancelMouse.containsMouse ? Theme.accent : Theme.selection
                     border.width: Appearance.borderWidthThin
 
+                    HoverHandler {
+                        id: cancelHover
+                    }
+
+                    MagneticField {
+                        id: cancelMag
+
+                        hovered: cancelMouse.containsMouse
+                        pressed: cancelMouse.pressed
+                        pointerX: cancelHover.point.position.x
+                        pointerY: cancelHover.point.position.y
+                        targetWidth: cancelBtn.width
+                        targetHeight: cancelBtn.height
+                        containerShift: 2.5
+                        labelShift: 4.5
+                    }
+
                     Row {
                         anchors.centerIn: parent
                         spacing: Appearance.spacingMedium - 2 // 6px
@@ -244,6 +261,11 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
+                        transform: Translate {
+                            x: cancelMag.labelX - cancelMag.containerX
+                            y: cancelMag.labelY - cancelMag.containerY
+                        }
+
                     }
 
                     MouseArea {
@@ -257,6 +279,11 @@ PanelWindow {
                                 root.powerService.cancelConfirm();
 
                         }
+                    }
+
+                    transform: Translate {
+                        x: cancelMag.containerX
+                        y: cancelMag.containerY
                     }
 
                 }
@@ -280,6 +307,23 @@ PanelWindow {
                     border.color: themeColor
                     border.width: Appearance.borderWidthThin
 
+                    HoverHandler {
+                        id: confirmHover
+                    }
+
+                    MagneticField {
+                        id: confirmMag
+
+                        hovered: confirmMouse.containsMouse
+                        pressed: confirmMouse.pressed
+                        pointerX: confirmHover.point.position.x
+                        pointerY: confirmHover.point.position.y
+                        targetWidth: confirmBtn.width
+                        targetHeight: confirmBtn.height
+                        containerShift: 2.5
+                        labelShift: 4.5
+                    }
+
                     Row {
                         anchors.centerIn: parent
                         spacing: Appearance.spacingMedium - 2 // 6px
@@ -301,6 +345,11 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
+                        transform: Translate {
+                            x: confirmMag.labelX - confirmMag.containerX
+                            y: confirmMag.labelY - confirmMag.containerY
+                        }
+
                     }
 
                     MouseArea {
@@ -314,6 +363,11 @@ PanelWindow {
                                 root.powerService.executeConfirmed();
 
                         }
+                    }
+
+                    transform: Translate {
+                        x: confirmMag.containerX
+                        y: confirmMag.containerY
                     }
 
                 }

@@ -288,13 +288,21 @@ Item {
                 border.color: Qt.rgba(1, 1, 1, 0.08)
                 antialiasing: true
 
-                // Sliding Liquid Selection Pill
+                // Sliding Liquid Selection Pill (Tap Pill Glide)
+                TapGlide {
+                    id: governorGlide
+
+                    targetX: 2 + governorTrack.activeIndex * governorTrack.itemWidth
+                    targetWidth: governorTrack.itemWidth
+                    animationsEnabled: usagePopup.open
+                }
+
                 Rectangle {
                     id: sliderPill
 
-                    x: 2 + governorTrack.activeIndex * governorTrack.itemWidth
+                    x: governorGlide.glideX
                     y: 2
-                    width: governorTrack.itemWidth
+                    width: governorGlide.glideWidth
                     height: governorTrack.height - 4
                     radius: 8
                     color: Theme.withAlpha(root.profileColor, 0.22)
@@ -322,15 +330,6 @@ Item {
                                 color: "transparent"
                             }
 
-                        }
-
-                    }
-
-                    Behavior on x {
-                        NumberAnimation {
-                            duration: 220
-                            easing.type: Easing.OutBack
-                            easing.overshoot: 1.12
                         }
 
                     }
@@ -1156,6 +1155,24 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
+                    transform: Translate {
+                        x: monitorMag.labelX - monitorMag.containerX
+                        y: monitorMag.labelY - monitorMag.containerY
+                    }
+
+                }
+
+                MagneticField {
+                    id: monitorMag
+
+                    hovered: monitorHover.hovered
+                    pressed: monitorMouse.pressed
+                    pointerX: monitorHover.point.position.x
+                    pointerY: monitorHover.point.position.y
+                    targetWidth: monitorBtn.width
+                    targetHeight: monitorBtn.height
+                    containerShift: 2.5
+                    labelShift: 4.5
                 }
 
                 HoverHandler {
@@ -1171,6 +1188,11 @@ Item {
                         Quickshell.execDetached(["qdeck", "terminal", "btop"]);
                         root.toggle();
                     }
+                }
+
+                transform: Translate {
+                    x: monitorMag.containerX
+                    y: monitorMag.containerY
                 }
 
                 Behavior on scale {

@@ -214,6 +214,13 @@ Item {
 
                     }
 
+                    VelocityDragBubble {
+                        active: bMouse.pressed
+                        anchorCenterX: bKnob.x + (bKnob.width / 2)
+                        parentWidth: brightSliderItem.width
+                        text: root.service.brightness + "%"
+                    }
+
                     MouseArea {
                         id: bMouse
 

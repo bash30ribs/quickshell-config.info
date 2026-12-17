@@ -224,14 +224,30 @@ PanelWindow {
     GlassPanel {
         id: cardRect
 
+        readonly property point originPt: {
+            var _ = root.open;
+            var _e = Appearance.barEdge;
+            return Appearance.computeBarPopupOrigin(root.anchorItem, root.cardX, root.cardY, root.contentWidth, root.contentHeight, root.width, root.height);
+        }
+
         x: Math.round(root.cardX)
         y: Math.round(root.cardY)
         width: root.contentWidth
         height: root.contentHeight
         radius: Appearance.popupRadius > 0 ? Appearance.popupRadius : 14
         opacity: root.animProgress
-        scale: 0.985 + (0.015 * root.animProgress)
-        transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsLeft ? Item.Left : (Appearance.barIsRight ? Item.Right : Item.Top))
+        transform: [
+            Scale {
+                origin.x: cardRect.originPt.x
+                origin.y: cardRect.originPt.y
+                xScale: 0.9 + (0.1 * root.animProgress)
+                yScale: 0.9 + (0.1 * root.animProgress)
+            },
+            Translate {
+                x: (1 - root.animProgress) * (Appearance.barIsLeft ? -8 : (Appearance.barIsRight ? 8 : 0))
+                y: (1 - root.animProgress) * (Appearance.barIsTop ? -8 : (Appearance.barIsBottom ? 8 : 0))
+            }
+        ]
 
         HoverHandler {
             id: cardHover
@@ -304,11 +320,6 @@ PanelWindow {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: root.showDefaultHeader ? Appearance.paddingMedium : Appearance.popupPadding
-        }
-
-        transform: Translate {
-            x: (1 - root.animProgress) * (Appearance.barIsLeft ? -10 : (Appearance.barIsRight ? 10 : 0))
-            y: (1 - root.animProgress) * (Appearance.barIsTop ? -10 : (Appearance.barIsBottom ? 10 : 0))
         }
 
     }

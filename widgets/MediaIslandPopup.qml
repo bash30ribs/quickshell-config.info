@@ -168,8 +168,14 @@ PanelWindow {
         var _e = Appearance.barEdge;
         return Appearance.computeBarPopupPos(root.anchorItem, root.contentWidth, root.contentHeight, Appearance.popupMargin, root.width, root.height);
     }
+    readonly property point cardPos: popupPos
     readonly property real cardX: popupPos.x
     readonly property real cardY: popupPos.y
+    readonly property point popupOrigin: {
+        var _ = root.open;
+        var _e = Appearance.barEdge;
+        return Appearance.computeBarPopupOrigin(root.anchorItem, root.cardX, root.cardY, root.contentWidth, root.contentHeight, root.width, root.height);
+    }
 
     function toggle() {
         if (Date.now() - root.lastClearedTime < 250) {
@@ -319,9 +325,19 @@ PanelWindow {
         baseColor: Theme.barBackground
         accentTint: Theme.accent
         active: false
-        transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsRight ? Item.Right : (Appearance.barIsLeft ? Item.Left : Item.Top))
-        scale: 0.985 + (0.015 * root.animProgress)
         opacity: root.animProgress
+        transform: [
+            Scale {
+                origin.x: root.popupOrigin.x
+                origin.y: root.popupOrigin.y
+                xScale: 0.9 + (0.1 * root.animProgress)
+                yScale: 0.9 + (0.1 * root.animProgress)
+            },
+            Translate {
+                y: Appearance.barIsTop ? (-8 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (8 * (1 - root.animProgress)) : 0)
+                x: Appearance.barIsLeft ? (-8 * (1 - root.animProgress)) : (Appearance.barIsRight ? (8 * (1 - root.animProgress)) : 0)
+            }
+        ]
 
         HoverHandler {
             id: cardHover
@@ -575,6 +591,14 @@ PanelWindow {
 
                         }
 
+                        VelocityDragBubble {
+                            active: root.isDraggingSeek
+                            anchorCenterX: scrubHead.x + (scrubHead.width / 2)
+                            parentWidth: progressGrooveArea.width
+                            accentColor: root.mediaAccent
+                            text: root.controller ? root.controller.formatTime(root.dragProgress * root.controller.length) : "00:00"
+                        }
+
                         MouseArea {
                             id: seekMouse
 
@@ -797,11 +821,6 @@ PanelWindow {
 
             }
 
-        }
-
-        transform: Translate {
-            y: Appearance.barIsTop ? (-10 * (1 - root.animProgress)) : (Appearance.barIsBottom ? (10 * (1 - root.animProgress)) : 0)
-            x: Appearance.barIsLeft ? (-10 * (1 - root.animProgress)) : (Appearance.barIsRight ? (10 * (1 - root.animProgress)) : 0)
         }
 
     }
