@@ -719,18 +719,17 @@ pkill -x qs; qs -d &
 
 ---
 
-## 2026-12-18 — Touchpad Gesture Axis Locks, Deadzones & Cooldown (`~/.config/hypr/modules/gesture.lua`)
+## 2026-12-18 — Touchpad Gesture Axis Locks & Deadzones (`~/.config/hypr/modules/gesture.lua`)
 
 ### Problem
-On 3-finger horizontal workspace/window swipes (`workspace`) and 4-finger vertical volume swipes, the 4-finger horizontal brightness gesture triggered spuriously because `BRIGHTNESS_THRESHOLD = 4` fired immediately with zero initial lead-in deadzone, zero orthogonal axis dominance lock, and no post-workspace-switch cooldown.
+On 3-finger horizontal workspace/window swipes (`workspace`) and 4-finger vertical volume swipes, the 4-finger horizontal brightness gesture triggered spuriously because `BRIGHTNESS_THRESHOLD = 4` fired immediately with zero initial lead-in deadzone and zero orthogonal axis dominance lock. (An intermediate `hl.timer` `oneshot` cooldown experiment blocked custom gestures after `workspace.active` expired the timer and was removed.)
 
 ### Changes Made (`~/.config/hypr/modules/gesture.lua`)
-- Configured Hyprland compositor swipe locking (`workspace_swipe_direction_lock = true`, `workspace_swipe_direction_lock_threshold = 14`, `workspace_swipe_cancel_ratio = 0.35`, `workspace_swipe_min_speed_to_force = 20`).
-- Added shared `step_axis_state()` per-stroke axis locking & intentional deadzones:
-  - 4-finger horizontal brightness: `arm_deadzone = 22`, `axis_ratio = 1.8`, `BRIGHTNESS_THRESHOLD = 7`, `BRIGHTNESS_STEP_PCT = 2`.
-  - 4-finger vertical volume: `arm_deadzone = 14`, `axis_ratio = 1.45`, `VOLUME_THRESHOLD = 9`.
-  - 3-finger vertical clipboard close: `arm_deadzone = 12`, `axis_ratio = 1.5`.
-- Added shared mutex (`active_owner`) across custom gestures plus `arm_cooldown(320)` on `workspace.active` (`260` ms after custom gesture completion) via `hl.timer` so trailing finger-lift jitter cannot misfire brightness or volume.
+- Configured Hyprland compositor swipe locking (`workspace_swipe_direction_lock = true`, `workspace_swipe_direction_lock_threshold = 12`, `workspace_swipe_cancel_ratio = 0.4`).
+- Added self-contained per-stroke `step_axis_state()` axis locking & activation deadzones (no global timers or shared lock state):
+  - 4-finger horizontal brightness: `arm_deadzone = 9`, `axis_ratio = 1.45`, `BRIGHTNESS_THRESHOLD = 6`, `BRIGHTNESS_STEP_PCT = 2`.
+  - 4-finger vertical volume: `arm_deadzone = 5`, `axis_ratio = 1.25`, `VOLUME_THRESHOLD = 9`.
+  - 3-finger vertical clipboard close: `arm_deadzone = 6`, `axis_ratio = 1.3`.
 
 ### Rollback Commands
 To restore the previous `~/.config/hypr/modules/gesture.lua`:
