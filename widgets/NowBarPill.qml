@@ -30,6 +30,7 @@ Item {
     readonly property real trackProgress: root.effectiveController ? Math.max(0, Math.min(1, root.effectiveController.progress || 0)) : 0
     readonly property bool isVertical: Appearance.barIsVertical
     readonly property bool isBarHovered: pillHover.hovered || artMouse.containsMouse
+    property real maxAllowedWidth: 264
     readonly property real desiredTextWidth: Math.min(210, Math.max(36, Math.ceil(songMeasure.implicitWidth) + 4))
     readonly property int artSize: root.isVertical ? 20 : 18
     readonly property int baseHorizWidth: Math.round(6 + artSize + 6 + desiredTextWidth + 6)
@@ -70,7 +71,7 @@ Item {
     }
     // 24px inside 30px bar gives clean 3px breathing space top/bottom so pill never touches bar edges
     implicitHeight: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Appearance.barButtonHeight : 0)
-    implicitWidth: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Math.min(264, baseHorizWidth) : 0)
+    implicitWidth: root.isVertical ? (pillActive ? Math.max(28, Appearance.barThickness - 10) : 0) : (pillActive ? Math.max(root.artSize + 12, Math.min(root.maxAllowedWidth, baseHorizWidth)) : 0)
     height: implicitHeight
     width: implicitWidth
     visible: (width > 0 && height > 0) || opacity > 0

@@ -30,7 +30,9 @@ Item {
 
         icon: root.service.icon
         iconSize: root.iconSize
-        text: root.service.muted ? "Muted" : (root.service.volume + "%")
+        text: root.service.muted ? "Mute" : (root.service.volume + "%")
+        customPadding: 6
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(62))
         accentActive: root.service.volume > 0 && !root.service.muted
         customColor: root.service.muted ? Theme.red : Theme.foreground
         active: audioPopup.open

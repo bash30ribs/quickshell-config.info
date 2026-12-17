@@ -90,6 +90,7 @@ Item {
         text: root.formatDayTime(root.now)
         active: clockPopup.open
         customPadding: 10
+        fixedWidth: Fonts.scale(128)
         textSize: Fonts.sizeRegular
         onClicked: {
             clockPopup.toggle();

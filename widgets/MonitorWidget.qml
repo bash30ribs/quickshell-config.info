@@ -28,6 +28,7 @@ Item {
 
         icon: root.service.icon
         iconSize: root.iconSize
+        fixedWidth: Appearance.barButtonHeight
         accentActive: false
         active: monPopup.open
         onClicked: {

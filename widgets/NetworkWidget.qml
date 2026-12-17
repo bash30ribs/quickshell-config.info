@@ -38,26 +38,12 @@ Item {
 
         icon: root.service.icon
         iconSize: root.iconSize
-        text: {
-            if (root.service.isEthernet)
-                return "LAN";
-
-            if (!root.service.wifiEnabled)
-                return "Off";
-
-            if (root.service.isConnected && root.service.currentSsid) {
-                if (Appearance.barIsVertical)
-                    return root.service.signalStrength > 0 ? (root.service.signalStrength + "%") : "On";
-
-                var ssid = root.service.currentSsid;
-                if (ssid.length > 12)
-                    ssid = ssid.slice(0, 11) + "…";
-
-                return ssid;
-            }
-            return root.service.wifiEnabled ? (root.service.scanning ? "Scan…" : "No Net") : "Off";
-        }
+        text: ""
+        fixedWidth: Appearance.barButtonHeight
         accentActive: root.service.isConnected
+        customColor: root.service.wifiEnabled || root.service.isEthernet ? Theme.foreground : Theme.muted
+        showDot: root.service.wifiEnabled && root.service.scanning
+        dotColor: Theme.accent
         active: netPopup.open
         onClicked: {
             root.toggle();

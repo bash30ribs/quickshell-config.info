@@ -35,14 +35,14 @@ Item {
         readonly property bool isHovered: batMouse.containsMouse
 
         implicitHeight: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Appearance.barButtonHeight
-        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, contentContainer.implicitWidth + (Appearance.buttonPadding * 2))
+        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Fonts.scale(52))
         width: implicitWidth
         height: implicitHeight
         radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusMedium : Appearance.buttonRadius) : 8
         clip: false
         antialiasing: true
         scale: batMouse.pressed ? 0.96 : 1
-        color: "transparent"
+        color: batPopup.open ? Qt.rgba(1, 1, 1, 0.1) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
         border.width: 0
         border.color: "transparent"
 
@@ -63,6 +63,9 @@ Item {
                 font.family: Fonts.uiFont
                 font.pixelSize: Fonts.sizeRegular
                 font.weight: Fonts.weightDemiBold
+                font.features: ({
+                    "tnum": 1
+                })
                 color: {
                     if (batPopup.open)
                         return Theme.accent;
@@ -154,6 +157,13 @@ Item {
             onClicked: {
                 root.toggle();
             }
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 120
+            }
+
         }
 
         Behavior on implicitWidth {

@@ -12,6 +12,9 @@ Rectangle {
     property bool accentActive: false
     property color customColor: "transparent"
     property int customPadding: Appearance.buttonPadding
+    property int fixedWidth: 0
+    property bool showDot: false
+    property color dotColor: Theme.yellow
     property int iconSize: Icons.sizeNormal
     property int textSize: Fonts.sizeRegular
     property bool vertical: Appearance.barIsVertical
@@ -20,16 +23,16 @@ Rectangle {
 
     signal clicked()
 
-    implicitWidth: root.vertical ? root.buttonSize : Math.max(Appearance.barButtonHeight, contentGrid.implicitWidth + (customPadding * 2))
+    implicitWidth: root.vertical ? root.buttonSize : (root.fixedWidth > 0 ? root.fixedWidth : Math.max(Appearance.barButtonHeight, contentGrid.implicitWidth + (customPadding * 2)))
     implicitHeight: root.vertical ? root.buttonSize : Appearance.barButtonHeight
     width: implicitWidth
     height: implicitHeight
     radius: Appearance.buttonRadius > 0 ? (root.vertical ? Appearance.radiusSmall : Appearance.buttonRadius) : 8
     clip: false
     antialiasing: true
-    // Borderless bar item: zero background/border highlight box on hover or active
+    // Subtle borderless glass hover pill (zero outer border clutter)
     scale: mouseArea.pressed ? 0.96 : 1
-    color: "transparent"
+    color: root.active ? Qt.rgba(1, 1, 1, 0.1) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
     border.width: 0
     border.color: "transparent"
 
@@ -76,6 +79,9 @@ Rectangle {
             font.letterSpacing: 0.15
             horizontalAlignment: Text.AlignHCenter
             color: root.active ? Theme.accent : (root.isHovered ? Qt.lighter(Theme.accent, 1.22) : (root.accentActive ? Theme.bright_foreground : ((root.customColor.a > 0) ? root.customColor : Theme.foreground)))
+            font.features: ({
+                "tnum": 1
+            })
 
             Behavior on color {
                 ColorAnimation {
@@ -88,6 +94,18 @@ Rectangle {
 
     }
 
+    Rectangle {
+        visible: root.showDot
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 4
+        anchors.rightMargin: 4
+        width: 4
+        height: 4
+        radius: 2
+        color: root.dotColor
+    }
+
     MouseArea {
         id: mouseArea
 
@@ -95,6 +113,13 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
+    }
+
+    Behavior on color {
+        ColorAnimation {
+            duration: 120
+        }
+
     }
 
     Behavior on scale {

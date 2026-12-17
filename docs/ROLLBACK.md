@@ -693,3 +693,26 @@ rm -f components/HoldConfirmButton.qml \
 ./scripts/verify.sh --all
 pkill -x qs; qs -d &
 ```
+
+---
+
+## 2026-12-18 — Fixed-Width Bar Geometry & Elegance Refinement (`5ba15af..HEAD`)
+
+### Summary of Changes
+1. **Zero-Resize Compact Bar & Dead-Centered Clock**:
+   - `bar/Bar.qml`: Added `lockedCompactWidth` so `compact` mode maintains a constant centered bar width independent of media playback or toggled button states; dead-centered `clockWidget` horizontally, clamped `NowBarPill.maxAllowedWidth` cleanly before `clockWidget`, and added subtle `1px × 12px` hairline separators grouping `[Bluetooth | Network]`, `[Audio | Monitor]`, and `[Battery | ControlCenter]`.
+2. **Locked Widget Button Slots & Refined Bar Styling**:
+   - `components/BarButton.qml`: Added `fixedWidth`, subtle borderless glass hover/active wash (`0.06` / `0.10` alpha), tabular numbers (`tnum`), and compact status indicator dot (`showDot`, `dotColor`).
+   - `widgets/BluetoothWidget.qml`, `widgets/NetworkWidget.qml`: Replaced shifting `"Off"` / `"Scan…"` / `"No Net"` / truncated device strings with fixed `Appearance.barButtonHeight` icon controls accented by state and status dots.
+   - `widgets/AudioWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/MonitorWidget.qml`, `widgets/ControlCenterWidget.qml`, `widgets/ClockWidget.qml`: Locked horizontal widths (`62`, `52`, `26`, `92`, `128` scaled with `Fonts.scale()`) with tabular digits and compact dot indicator for `keepAwake` so toggling any setting leaves bar width and sibling positions unchanged.
+   - `widgets/NowBarPill.qml`: Added `maxAllowedWidth` cap so media titles elide smoothly before overlapping the centered clock.
+
+### Rollback Commands
+To revert only the fixed-width bar refinement (`HEAD~1`):
+
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```

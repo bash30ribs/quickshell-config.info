@@ -101,15 +101,19 @@ Item {
 
         icon: root.profileIcon
         iconSize: root.iconSize
+        customPadding: 6
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(92))
+        showDot: !!(root.powerService && root.powerService.keepAwake)
+        dotColor: Theme.yellow
         text: {
             var profileShort = root.isPerf ? "Turbo" : (root.isSaver ? "Saver" : "Bal");
             if (Appearance.barIsVertical)
                 return profileShort;
 
             if (root.hardwareService && root.hardwareService.cpuUsage > 0)
-                return profileShort + (root.powerService && root.powerService.keepAwake ? " ☕ " : " ") + root.hardwareService.cpuUsage + "%";
+                return profileShort + " " + root.hardwareService.cpuUsage + "%";
 
-            return root.powerService && root.powerService.keepAwake ? (profileShort + " ☕") : profileShort;
+            return profileShort;
         }
         active: usagePopup.open
         accentActive: root.isPerf

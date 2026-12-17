@@ -41,6 +41,7 @@ PanelWindow {
     readonly property real screenWidth: root.screen ? root.screen.width : 1920
     readonly property real screenHeight: root.screen ? root.screen.height : 1200
     readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + (Appearance.barSectionSpacing * 4))
+    readonly property real lockedCompactWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2)), Math.max(Fonts.scale(820), Math.round((Math.max(Fonts.scale(326), rightSection.width) + Appearance.barMarginHorizontal + Appearance.barSectionSpacing) * 2 + clockWidget.width)))
     // Synchronized 2-phase edge-drop & show/hide choreography state
     property string pendingEdge: Appearance.barEdge
     property real edgeProgress: 1
@@ -174,17 +175,17 @@ PanelWindow {
 
     visible: root.isVisibleSurface
     implicitHeight: root.isHorizontal ? Appearance.barHeight : root.screenHeight
-    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2)) : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
+    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? root.lockedCompactWidth : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Auto
 
     IdleInhibitor {
         enabled: !!(root.powerService && root.powerService.keepAwake)
         window: root
     }
-    exclusionMode: ExclusionMode.Auto
 
     // Panel anchors adapt cleanly across top, bottom, left, and right screen edges
     anchors {
@@ -394,19 +395,23 @@ PanelWindow {
                     position: 1
                     color: "transparent"
                 }
+
             }
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: 90
                 }
+
             }
 
             Behavior on beatAccent {
                 ColorAnimation {
                     duration: 280
                 }
+
             }
+
         }
 
         // Left/Top island capsule (islands mode)
@@ -603,10 +608,12 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
                 width: implicitWidth
                 height: implicitHeight
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? Math.round((barContainer.width - root.totalContentWidth) / 2) : Appearance.barMarginHorizontal)
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : Appearance.barMarginHorizontal
                 y: root.isVertical ? (root.isCompact ? Math.round((barContainer.height - root.totalContentWidth) / 2) : Appearance.barMarginHorizontal) : Math.round((barContainer.height - height) / 2)
 
                 WorkspacesWidget {
+                    id: workspacesWidget
+
                     service: root.workspacesService
                 }
 
@@ -614,20 +621,21 @@ PanelWindow {
                     controller: root.mediaController
                     audioService: root.audioService
                     audioSync: root.audioSync
+                    maxAllowedWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(44, clockWidget.x - leftSection.x - workspacesWidget.width - Appearance.barSectionSpacing - 14)
                 }
 
             }
 
-            // Center section: date and clock
+            // Center section: date and clock (always dead-centered horizontally)
             ClockWidget {
                 id: clockWidget
 
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (leftSection.x + leftSection.width + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.width - width) / 2))
+                x: Math.round((barContainer.width - width) / 2)
                 y: root.isVertical ? (root.isCompact ? (leftSection.y + leftSection.height + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.height - height) / 2)) : Math.round((barContainer.height - height) / 2)
                 powerService: root.powerService
             }
 
-            // Right / Bottom section: hardware and status controls
+            // Right / Bottom section: fixed-width status & system controls
             Grid {
                 id: rightSection
 
@@ -638,7 +646,7 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
                 width: implicitWidth
                 height: implicitHeight
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (clockWidget.x + clockWidget.width + (Appearance.barSectionSpacing * 2)) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal))
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal)
                 y: root.isVertical ? (root.isCompact ? (clockWidget.y + clockWidget.height + (Appearance.barSectionSpacing * 2)) : Math.round(barContainer.height - height - Appearance.barMarginHorizontal)) : Math.round((barContainer.height - height) / 2)
 
                 BluetoothWidget {
@@ -653,6 +661,21 @@ PanelWindow {
                     service: root.networkService
                 }
 
+                Item {
+                    visible: !root.isVertical
+                    width: root.isVertical ? 0 : 7
+                    height: root.isVertical ? 0 : Appearance.barButtonHeight
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: 12
+                        radius: 0.5
+                        color: Qt.rgba(1, 1, 1, 0.14)
+                    }
+
+                }
+
                 AudioWidget {
                     id: audioWidget
 
@@ -663,6 +686,21 @@ PanelWindow {
                     id: monitorWidget
 
                     service: root.brightnessService
+                }
+
+                Item {
+                    visible: !root.isVertical
+                    width: root.isVertical ? 0 : 7
+                    height: root.isVertical ? 0 : Appearance.barButtonHeight
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: 12
+                        radius: 0.5
+                        color: Qt.rgba(1, 1, 1, 0.14)
+                    }
+
                 }
 
                 BatteryWidget {
