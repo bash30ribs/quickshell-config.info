@@ -716,3 +716,142 @@ git revert --no-edit HEAD
 ./scripts/verify.sh --all
 pkill -x qs; qs -d &
 ```
+
+---
+
+## 2026-12-18 — Touchpad Gesture Axis Locks, Deadzones & Cooldown (`~/.config/hypr/modules/gesture.lua`)
+
+### Problem
+On 3-finger horizontal workspace/window swipes (`workspace`) and 4-finger vertical volume swipes, the 4-finger horizontal brightness gesture triggered spuriously because `BRIGHTNESS_THRESHOLD = 4` fired immediately with zero initial lead-in deadzone, zero orthogonal axis dominance lock, and no post-workspace-switch cooldown.
+
+### Changes Made (`~/.config/hypr/modules/gesture.lua`)
+- Configured Hyprland compositor swipe locking (`workspace_swipe_direction_lock = true`, `workspace_swipe_direction_lock_threshold = 14`, `workspace_swipe_cancel_ratio = 0.35`, `workspace_swipe_min_speed_to_force = 20`).
+- Added shared `step_axis_state()` per-stroke axis locking & intentional deadzones:
+  - 4-finger horizontal brightness: `arm_deadzone = 22`, `axis_ratio = 1.8`, `BRIGHTNESS_THRESHOLD = 7`, `BRIGHTNESS_STEP_PCT = 2`.
+  - 4-finger vertical volume: `arm_deadzone = 14`, `axis_ratio = 1.45`, `VOLUME_THRESHOLD = 9`.
+  - 3-finger vertical clipboard close: `arm_deadzone = 12`, `axis_ratio = 1.5`.
+- Added shared mutex (`active_owner`) across custom gestures plus `arm_cooldown(320)` on `workspace.active` (`260` ms after custom gesture completion) via `hl.timer` so trailing finger-lift jitter cannot misfire brightness or volume.
+
+### Rollback Commands
+To restore the previous `~/.config/hypr/modules/gesture.lua`:
+
+```bash
+cat <<'EOF' > "$HOME/.config/hypr/modules/gesture.lua"
+hl.gesture({
+	fingers = 3,
+	direction = "horizontal",
+	action = "workspace",
+})
+
+local three_finger_up_accum = 0
+hl.gesture({
+	fingers = 3,
+	direction = "vertical",
+	---@diagnostic disable-next-line: assign-type-mismatch
+	action = {
+		start = function()
+			three_finger_up_accum = 0
+		end,
+		update = function(e)
+			if e.delta.y < 0 then
+				three_finger_up_accum = three_finger_up_accum + e.delta.y
+				if three_finger_up_accum <= -8 then
+					hl.exec_cmd("qs ipc call clipbar closeAtOnce")
+					three_finger_up_accum = 0
+				end
+			else
+				three_finger_up_accum = 0
+			end
+		end,
+		["end"] = function()
+			three_finger_up_accum = 0
+		end,
+		finish = function()
+			three_finger_up_accum = 0
+		end,
+	},
+})
+
+local delta_accumulator = 0
+-- Higher = less sensitive (requires longer swipe)
+-- Lower  = more sensitive (faster change)
+local VOLUME_THRESHOLD = 9
+
+local function change_volume(delta)
+	delta_accumulator = delta_accumulator + delta
+
+	if delta_accumulator <= -VOLUME_THRESHOLD then
+		local steps = math.floor((-delta_accumulator) / VOLUME_THRESHOLD)
+		delta_accumulator = delta_accumulator + (steps * VOLUME_THRESHOLD)
+		local act = (steps == 1) and "raise-fine" or ("raise" .. steps)
+		hl.exec_cmd("qs ipc call osd outputVolume " .. act)
+	elseif delta_accumulator >= VOLUME_THRESHOLD then
+		local steps = math.floor(delta_accumulator / VOLUME_THRESHOLD)
+		delta_accumulator = delta_accumulator - (steps * VOLUME_THRESHOLD)
+		local act = (steps == 1) and "lower-fine" or ("lower" .. steps)
+		hl.exec_cmd("qs ipc call osd outputVolume " .. act)
+	end
+end
+
+hl.gesture({
+	fingers = 4,
+	direction = "vertical",
+	---@diagnostic disable-next-line: assign-type-mismatch
+	action = {
+		start = function()
+			delta_accumulator = 0
+		end,
+		update = function(e)
+			change_volume(e.delta.y)
+		end,
+		["end"] = function()
+			delta_accumulator = 0
+		end,
+		finish = function()
+			delta_accumulator = 0
+		end,
+	},
+})
+
+local brightness_delta_accumulator = 0
+local BRIGHTNESS_THRESHOLD = 4
+local BRIGHTNESS_STEP_PCT = 2
+
+-- 4-finger horizontal swipe for backlight brightness:
+-- Proportional delta preservation allows full 0%..100% sweeps without losing fast swipe velocity.
+local function change_brightness(delta)
+	brightness_delta_accumulator = brightness_delta_accumulator + delta
+
+	if brightness_delta_accumulator >= BRIGHTNESS_THRESHOLD then
+		local steps = math.floor(brightness_delta_accumulator / BRIGHTNESS_THRESHOLD)
+		brightness_delta_accumulator = brightness_delta_accumulator - (steps * BRIGHTNESS_THRESHOLD)
+		hl.exec_cmd("qs ipc call osd brightness raise" .. (steps * BRIGHTNESS_STEP_PCT))
+	elseif brightness_delta_accumulator <= -BRIGHTNESS_THRESHOLD then
+		local steps = math.floor((-brightness_delta_accumulator) / BRIGHTNESS_THRESHOLD)
+		brightness_delta_accumulator = brightness_delta_accumulator + (steps * BRIGHTNESS_THRESHOLD)
+		hl.exec_cmd("qs ipc call osd brightness lower" .. (steps * BRIGHTNESS_STEP_PCT))
+	end
+end
+
+hl.gesture({
+	fingers = 4,
+	direction = "horizontal",
+	---@diagnostic disable-next-line: assign-type-mismatch
+	action = {
+		start = function()
+			brightness_delta_accumulator = 0
+		end,
+		update = function(e)
+			change_brightness(e.delta.x)
+		end,
+		["end"] = function()
+			brightness_delta_accumulator = 0
+		end,
+		finish = function()
+			brightness_delta_accumulator = 0
+		end,
+	},
+})
+EOF
+hyprctl reload
+```
