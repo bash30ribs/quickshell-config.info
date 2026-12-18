@@ -884,3 +884,21 @@ pkill -x qs; qs -d &
 
 To also remove `quickshell-bar` from the HyprGlass exclude list, edit `~/.config/hypr/modules/hyprglass.lua` to restore `hg.layer("quickshell-bar", { preset = "quickshell_bar_glass", mask_mode = "contour" })` and run `hyprctl reload`.
 
+---
+
+## 2026-12-18 — Behavioral Coding Guidelines Skill & `AGENTS.md` Merge (`183b194..HEAD`)
+
+### Summary of Changes
+1. **Global Skill Created (`~/.agents/skills/behavioral-guidelines/SKILL.md`)**:
+   - Added a cross-project Antigravity skill capturing the four core guidelines: *Think Before Coding*, *Simplicity First*, *Surgical Changes*, and *Goal-Driven Execution*.
+2. **Project Rules Merged (`AGENTS.md`)**:
+   - Merged the behavioral guidelines directly into Sections 0 and 1 of `AGENTS.md` (explicit assumptions/tradeoffs, minimal non-speculative code, surgical edits restricted to requested scope with `qmlformat` applied only to modified QML files, and goal-driven verifiable plans) while preserving all QuickShell verification, privacy, Mornye UI, and git constraints.
+
+### Rollback Commands
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+rm -rf "$HOME/.agents/skills/behavioral-guidelines"
+```
+
+

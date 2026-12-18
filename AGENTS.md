@@ -5,19 +5,18 @@ This document establishes the mandatory operational protocol for any agent worki
 ---
 
 ## 0. The Engineering Creed: Precision & Rigor Over Speed
-- **Never Rush**: Never prioritize speed of completion over precision. Take all the time needed to design, implement, and rigorously verify every single detail.
-- **Zero Unasked Features & Unwanted Extras**: Implement strictly what is requested. Do not introduce unasked-for side effects, non-standard behaviors, or arbitrary extras that create technical debt and user friction.
-- **Deep Cross-Checking**: Even for small or single-line changes, perform complete cross-verification:
-  - Check for unintended visual, binding, or layout regressions.
-  - Check for binding loops, memory leaks, and listener leaks.
-  - Verify syntax, linting, and compile/runtime logs (`qs log -t 20`).
-  - Never declare a task complete until verified live.
+**Tradeoff**: Bias toward caution over speed. For trivial tasks, use judgment.
+
+- **Think Before Coding**: Never assume or hide confusion. Before implementing, state assumptions explicitly and stop to ask if anything is unclear; present multiple interpretations and tradeoffs instead of picking silently; push back when a simpler approach exists.
+- **Simplicity First**: Write the minimum code that solves the problem with zero speculative additions—no unrequested features, no abstractions for single-use code, no unrequested configurability or flexibility, and no error handling for impossible scenarios. If 200 lines can cleanly be 50, simplify.
+- **Surgical Changes**: Touch only what you must so every changed line traces directly to the user's request. Match existing style; never refactor working code or "improve" adjacent code, comments, or formatting outside modified QML files covered by `qmlformat` in Section 1. Clean up imports/variables/functions orphaned by **your** changes, and report unrelated dead code without deleting it.
+- **Goal-Driven Execution**: Define verifiable success criteria before editing (reproducing checks for bugs, invalid-input checks for validation, before/after checks for refactors). For multi-step work, outline brief `[Step] -> verify: [check]` steps and loop until live verification (`./scripts/verify.sh --all`, `qs log -t 20`, no binding/layout/listener regressions) passes.
 
 ---
 
 ## 1. Automated Verification & Self-Healing Loop
 Every file modification or addition must be verified before the task is concluded:
-- **QML Syntax & Formatting**: Automatically validate changed files using `qmlformat <file>`. Run `./scripts/verify.sh --all` to ensure no regression.
+- **QML Syntax & Formatting**: Automatically validate modified QML files using `qmlformat <file>` (touch only changed files). Run `./scripts/verify.sh --all` to ensure no regression.
 - **Runtime Diagnostics**: Inspect QuickShell logs (`qs log -t 20`) to confirm zero QML warnings, binding loops, or anchor errors.
 - **Immediate Self-Correction**: If any syntax error, binding loop, or layout warning occurs, fix it immediately without reporting partial or broken states.
 
