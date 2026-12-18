@@ -48,7 +48,7 @@ Built natively on top of the **QuickShell** runtime root (`shell.qml`) and integ
 
 ### 3. Modular Bar Geometry (4 Modes × 4 Edges, Flush Monochrome Notch)
 The status bar (`bar/Bar.qml`) supports **4 layout modes** (`floating`, `islands`, `wide`, `compact`) and **4 docked screen edges** (`top`, `bottom`, `left`, `right`):
-- **Apple-Style Connected Black Notch**: In `compact` horizontal mode, `barBackground` uses `GlassPanel` `pitchBlack: true` (solid `#000000`, `border.width: 0`, flat against the screen edge) joined to two `14×14` concave `Canvas` corner fillets (`leftNotchEar`, `rightNotchEar`) so the bar merges seamlessly into the bezel, with `gaps_out.top = 0` keeping tiled windows flush underneath.
+- **Apple-Style Connected Black Notch**: In `compact` horizontal mode, `barBackground` uses `GlassPanel` `pitchBlack: true` (solid `#000000`, `border.width: 0`, flat against the screen edge) joined to two `14×14` concave `Canvas` corner fillets (`leftNotchEar`, `rightNotchEar`) so the bar merges seamlessly into the bezel, with `gaps_out = 2` leaving a tight `2px` breather above tiled windows.
 - **Borderless Monochrome Controls**: All bar items (`BarButton`, `WorkspacesWidget`, `BatteryWidget`, `NowBarPill`, and vertical `ClockWidget`) sit directly on `#000000` with transparent backgrounds, zero borders, and minimal monochrome white/gray states.
 - **Tight Symmetrical Compact Width & Fixed-Width Slots**:
   - `compactBarWidth` hugs active sections cleanly with uniform `barSectionSpacing` gaps around `ClockWidget`, and `NowBarPill.maxAllowedWidth` avoids circular bindings.

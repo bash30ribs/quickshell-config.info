@@ -908,7 +908,7 @@ rm -rf "$HOME/.agents/skills/behavioral-guidelines"
 ### Summary of Changes
 1. **Flush Apple-Style Black Notch (`bar/Bar.qml`, `components/GlassPanel.qml`, `~/.config/hypr/modules/looknfeel.lua`)**:
    - Removed the `1px` white border on `pitchBlack` panels (`GlassPanel.qml`), flattened the screen-facing corners (`topLeftRadius: 0`, `topRightRadius: 0` on top edge) with `14px` bottom radius, and added `14×14` concave `Canvas` corner fillets (`leftNotchEar`, `rightNotchEar`) so the bar connects seamlessly into the bezel.
-   - Hidden `barAudioRim` in `compact` notch mode and set `gaps_out = { top = 0, right = 2, bottom = 2, left = 2 }` in `~/.config/hypr/modules/looknfeel.lua` so tiled windows sit flush (`y = 30`, `0px` top gap) below the bar.
+   - Hidden `barAudioRim` in `compact` notch mode and set `gaps_out = 2` in `~/.config/hypr/modules/looknfeel.lua` (tight `2px` gap matching `gaps_in = 2`, windows at `y = 32` below the `30px` notch).
 2. **Removed All Button Backgrounds & Restored Minimal Monochrome Bar (`components/BarButton.qml`, `widgets/WorkspacesWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/ClockWidget.qml`, `widgets/BluetoothWidget.qml`, `widgets/NetworkWidget.qml`, `widgets/NowBarPill.qml`)**:
    - Stripped all capsule fills, borders, and top specular sheen rectangles back to transparent (`border.width: 0`) across all bar controls.
    - Unified all bar icons, dots, active workspace pill (solid white with `#000000` glyph), and labels onto monochrome white/gray tones against `#000000`.
