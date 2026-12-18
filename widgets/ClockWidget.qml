@@ -20,7 +20,7 @@ Item {
     readonly property int yearDonePercent: Model.yearProgressPercent(today.getFullYear(), today.getMonth(), today.getDate())
     // 0 = Sunday start (matching screenshot SUN, MON, TUE...)
     readonly property int weekStart: 0
-    readonly property var weekdays: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+    readonly property var weekdays: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
     readonly property var weeks: Model.monthGrid(viewYear, viewMonth, weekStart, todayKey)
 
     function goToToday() {
@@ -89,8 +89,8 @@ Item {
         icon: ""
         text: root.formatDayTime(root.now)
         active: clockPopup.open
-        customPadding: 9
-        fixedWidth: Fonts.scale(122)
+        customPadding: 2
+        fixedWidth: Fonts.scale(112)
         customColor: Qt.rgba(1, 1, 1, 0.9)
         textSize: Fonts.sizeRegular
         onClicked: {
@@ -180,8 +180,8 @@ Item {
 
         }
         showDefaultHeader: false
-        contentWidth: 380
-        contentHeight: 375
+        contentWidth: 318
+        contentHeight: 374
 
         WheelHandler {
             onWheel: function(event) {
@@ -196,82 +196,327 @@ Item {
             id: calendarCol
 
             anchors.fill: parent
-            anchors.margins: 6
-            spacing: 12
+            spacing: 10
 
-            // ================= 1. HERO (Calendar Glyph + Date) =================
+            // 1. Minimal Date & Live Time Header
             Item {
                 width: parent.width
-                height: 48
+                height: 44
 
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 14
+                Column {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
 
-                    // Calendar Glyph
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "󰃭"
-                        color: heroMouse.containsMouse ? Theme.accent : Theme.bright_foreground
-                        font.family: Icons.effectiveFont("󰃭")
-                        font.pixelSize: 38
+                        text: Qt.formatDate(root.today, "dddd").toUpperCase()
+                        color: Theme.glassSubtext
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.2
                     }
 
-                    // Date Label (e.g. "October 10")
                     Text {
-                        id: heroDateText
-
-                        anchors.verticalCenter: parent.verticalCenter
                         text: Qt.formatDate(root.today, "MMMM d")
-                        color: heroMouse.containsMouse ? Theme.accent : Theme.bright_foreground
+                        color: Theme.bright_foreground
                         font.family: Fonts.uiFont
-                        font.pixelSize: 34
-                        font.bold: true
+                        font.pixelSize: 22
+                        font.weight: Font.DemiBold
                     }
 
                 }
 
-                MouseArea {
-                    id: heroMouse
+                // Live time when viewing current month
+                Text {
+                    visible: root.viewingCurrentMonth
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.formatTime(root.now)
+                    color: Theme.glassSubtext
+                    font.family: Fonts.uiFont
+                    font.pixelSize: 20
+                    font.weight: Font.Light
+                    font.features: ({
+                        "tnum": 1
+                    })
+                }
 
-                    anchors.fill: parent
-                    hoverEnabled: !root.viewingCurrentMonth
-                    cursorShape: root.viewingCurrentMonth ? Qt.ArrowCursor : Qt.PointingHandCursor
-                    onClicked: root.goToToday()
+                // One-click Today pill when browsing another month
+                Rectangle {
+                    visible: !root.viewingCurrentMonth
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: todayLabel.implicitWidth + 18
+                    height: 24
+                    radius: 12
+                    color: todayHover.hovered ? Theme.withAlpha(Theme.accent, 0.24) : Theme.withAlpha(Theme.accent, 0.14)
+                    border.width: 1
+                    border.color: Theme.withAlpha(Theme.accent, 0.35)
+                    antialiasing: true
+
+                    Text {
+                        id: todayLabel
+
+                        anchors.centerIn: parent
+                        text: "Today"
+                        color: Theme.accent
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                    }
+
+                    HoverHandler {
+                        id: todayHover
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.goToToday()
+                    }
+
                 }
 
             }
 
-            // ================= 2. YEAR PROGRESS RAIL =================
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Qt.rgba(1, 1, 1, 0.08)
+            }
+
+            // 2. Fixed-Anchor Month Navigation Header (arrows never shift on month length)
             Item {
                 width: parent.width
-                height: 18
+                height: 26
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDate(root.viewDate, "MMMM yyyy")
+                    color: Theme.bright_foreground
+                    font.family: Fonts.uiFont
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
 
                 Row {
-                    anchors.centerIn: parent
-                    spacing: 10
-                    width: parent.width - 24
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
 
-                    // Year label (e.g. "2026")
-                    Text {
-                        text: root.today.getFullYear()
-                        color: Theme.muted
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 11
-                        font.bold: true
-                        font.letterSpacing: 1
-                        anchors.verticalCenter: parent.verticalCenter
+                    Rectangle {
+                        width: 26
+                        height: 26
+                        radius: 13
+                        color: prevM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                        antialiasing: true
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: Icons.useMaterialSymbols ? "chevron_left" : "󰅁"
+                            font.family: Icons.effectiveFont(text)
+                            font.pixelSize: 16
+                            color: prevM.containsMouse ? Theme.bright_foreground : Theme.glassSubtext
+                        }
+
+                        MouseArea {
+                            id: prevM
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.moveMonth(-1)
+                        }
+
                     }
 
-                    // Progress Track
                     Rectangle {
-                        id: yearTrack
+                        width: 26
+                        height: 26
+                        radius: 13
+                        color: nextM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                        antialiasing: true
 
-                        height: 5
-                        radius: 2.5
-                        color: Qt.rgba(1, 1, 1, 0.12)
+                        Text {
+                            anchors.centerIn: parent
+                            text: Icons.useMaterialSymbols ? "chevron_right" : "󰅂"
+                            font.family: Icons.effectiveFont(text)
+                            font.pixelSize: 16
+                            color: nextM.containsMouse ? Theme.bright_foreground : Theme.glassSubtext
+                        }
+
+                        MouseArea {
+                            id: nextM
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.moveMonth(1)
+                        }
+
+                    }
+
+                }
+
+            }
+
+            // 3. Clean 7-Column Calendar Grid (42px × 7 = 294px exact)
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 2
+
+                Row {
+                    spacing: 0
+
+                    Repeater {
+                        model: root.weekdays
+
+                        Item {
+                            required property string modelData
+                            required property int index
+
+                            width: 42
+                            height: 20
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: (index === 0 || index === 6) ? Qt.rgba(1, 1, 1, 0.38) : Theme.glassSubtext
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 0.5
+                            }
+
+                        }
+
+                    }
+
+                }
+
+                Repeater {
+                    model: root.weeks
+
+                    Row {
+                        id: weekRow
+
+                        required property var modelData
+
+                        spacing: 0
+
+                        Repeater {
+                            model: weekRow.modelData.days
+
+                            Item {
+                                id: dayCell
+
+                                required property var modelData
+
+                                width: 42
+                                height: 30
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 28
+                                    height: 28
+                                    radius: 14
+                                    antialiasing: true
+                                    color: {
+                                        if (dayCell.modelData.today)
+                                            return Theme.accent;
+
+                                        if (dayHover.hovered)
+                                            return Qt.rgba(1, 1, 1, 0.09);
+
+                                        return "transparent";
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: dayCell.modelData.day
+                                        color: {
+                                            if (dayCell.modelData.today)
+                                                return Theme.dark_background;
+
+                                            if (!dayCell.modelData.inMonth)
+                                                return Qt.rgba(1, 1, 1, 0.22);
+
+                                            if (dayCell.modelData.weekend)
+                                                return Qt.rgba(1, 1, 1, 0.58);
+
+                                            return Theme.bright_foreground;
+                                        }
+                                        font.family: Fonts.uiFont
+                                        font.pixelSize: 12
+                                        font.weight: dayCell.modelData.today ? Font.Bold : Font.Medium
+                                        font.features: ({
+                                            "tnum": 1
+                                        })
+                                    }
+
+                                    HoverHandler {
+                                        id: dayHover
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: !dayCell.modelData.inMonth
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            root.viewYear = dayCell.modelData.year;
+                                            root.viewMonth = dayCell.modelData.month;
+                                        }
+                                    }
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Qt.rgba(1, 1, 1, 0.08)
+            }
+
+            // 4. Minimal Footer: ISO Week, Day of Year & Year Progress
+            Item {
+                width: parent.width
+                height: 16
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "W" + Model.isoWeekLiteral(root.today.getFullYear(), root.today.getMonth(), root.today.getDate()) + " · Day " + Model.dayOfYear(root.today.getFullYear(), root.today.getMonth(), root.today.getDate())
+                    color: Theme.glassSubtext
+                    font.family: Fonts.uiFont
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                    font.features: ({
+                        "tnum": 1
+                    })
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 7
+
+                    Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 76
+                        width: 72
+                        height: 3
+                        radius: 1.5
+                        color: Qt.rgba(1, 1, 1, 0.12)
 
                         Rectangle {
                             height: parent.height
@@ -291,226 +536,16 @@ Item {
 
                     }
 
-                    // Year percentage (e.g. "77%")
                     Text {
+                        anchors.verticalCenter: parent.verticalCenter
                         text: root.yearDonePercent + "%"
-                        color: Theme.muted
+                        color: Theme.glassSubtext
                         font.family: Fonts.uiFont
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                }
-
-            }
-
-            // ================= 3. CALENDAR MONTH GRID =================
-            Item {
-                width: parent.width
-                height: 220
-
-                // Vertical hairline separating week numbers from days
-                Rectangle {
-                    x: 44
-                    y: 20
-                    width: 1
-                    height: 195
-                    color: Qt.rgba(1, 1, 1, 0.12)
-                }
-
-                Column {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 4
-
-                    // Weekday Header Row
-                    Row {
-                        spacing: 2
-
-                        // Week column header "W"
-                        Item {
-                            width: 38
-                            height: 18
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "W"
-                                color: Theme.glassLabel
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 10
-                                font.bold: true
-                                font.letterSpacing: 1
-                            }
-
-                        }
-
-                        // Gutter space before day headers
-                        Item {
-                            width: 8
-                            height: 18
-                        }
-
-                        // Days headers: SUN, MON, TUE, WED, THU, FRI, SAT
-                        Repeater {
-                            model: root.weekdays
-
-                            Item {
-                                required property string modelData
-
-                                width: 42
-                                height: 18
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData
-                                    color: Theme.glassLabel
-                                    font.family: Fonts.uiFont
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    font.letterSpacing: 0.5
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    // 6 Weeks Rows
-                    Repeater {
-                        model: root.weeks
-
-                        Row {
-                            id: weekRow
-
-                            required property var modelData
-
-                            spacing: 2
-
-                            // Week number column (e.g. "40", "41", ...)
-                            Item {
-                                width: 38
-                                height: 30
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: weekRow.modelData.week
-                                    color: Theme.muted
-                                    font.family: Fonts.uiFont
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-                                }
-
-                            }
-
-                            // Gutter space
-                            Item {
-                                width: 8
-                                height: 30
-                            }
-
-                            // 7 Days in Week
-                            Repeater {
-                                model: weekRow.modelData.days
-
-                                Rectangle {
-                                    id: dayCell
-
-                                    required property var modelData
-
-                                    width: 42
-                                    height: 30
-                                    radius: Appearance.radiusSmall
-                                    color: modelData.today ? Theme.accent : "transparent"
-                                    border.width: 0
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: dayCell.modelData.day
-                                        color: {
-                                            if (dayCell.modelData.today)
-                                                return Theme.dark_background;
-
-                                            if (dayCell.modelData.inMonth)
-                                                return Theme.bright_foreground;
-
-                                            return Theme.dark_foreground;
-                                        }
-                                        font.family: Fonts.uiFont
-                                        font.pixelSize: 12
-                                        font.bold: dayCell.modelData.today
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            // ================= 4. FOOTER / MONTH NAVIGATION =================
-            Item {
-                width: parent.width
-                height: 26
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 40
-
-                    // Prev Month Chevron (<)
-                    Text {
-                        text: "󰅁"
-                        font.family: Icons.effectiveFont("󰅁")
-                        font.pixelSize: 14
-                        color: prevM.containsMouse ? Theme.foreground : Theme.muted
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        MouseArea {
-                            id: prevM
-
-                            anchors.fill: parent
-                            anchors.margins: -8
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.moveMonth(-1)
-                        }
-
-                    }
-
-                    // Month & Year Label (e.g. "OCTOBER 2026")
-                    Text {
-                        text: Qt.formatDate(root.viewDate, "MMMM yyyy").toUpperCase()
-                        color: Theme.glassLabel
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 11
-                        font.bold: true
-                        font.letterSpacing: 1.2
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    // Next Month Chevron (>)
-                    Text {
-                        text: "󰅂"
-                        font.family: Icons.effectiveFont("󰅂")
-                        font.pixelSize: 14
-                        color: nextM.containsMouse ? Theme.foreground : Theme.muted
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        MouseArea {
-                            id: nextM
-
-                            anchors.fill: parent
-                            anchors.margins: -8
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.moveMonth(1)
-                        }
-
+                        font.features: ({
+                            "tnum": 1
+                        })
                     }
 
                 }

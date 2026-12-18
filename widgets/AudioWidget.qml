@@ -30,9 +30,9 @@ Item {
 
         icon: root.service.icon
         iconSize: root.iconSize
-        text: root.service.muted ? "" : (root.service.volume + "%")
-        customPadding: 6
-        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(62))
+        text: root.service.volume + "%"
+        customPadding: 2
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(54))
         accentActive: root.service.volume > 0 && !root.service.muted
         customColor: root.service.muted ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(1, 1, 1, 0.9)
         active: audioPopup.open

@@ -39,7 +39,7 @@ Item {
         icon: root.service.icon
         iconSize: root.iconSize
         text: ""
-        fixedWidth: Appearance.barButtonHeight
+        fixedWidth: Math.max(20, Fonts.scale(20))
         accentActive: root.service.isConnected
         customColor: root.service.isConnected ? Qt.rgba(1, 1, 1, 0.95) : ((root.service.wifiEnabled || root.service.isEthernet) ? Qt.rgba(1, 1, 1, 0.68) : Qt.rgba(1, 1, 1, 0.36))
         showDot: root.service.wifiEnabled && root.service.scanning

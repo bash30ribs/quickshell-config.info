@@ -52,8 +52,8 @@ The status bar (`bar/Bar.qml`) supports **4 layout modes** (`floating`, `islands
 - **Borderless Monochrome Controls**: All bar items (`BarButton`, `WorkspacesWidget`, `BatteryWidget`, `NowBarPill`, and vertical `ClockWidget`) sit directly on `#000000` with transparent backgrounds, zero borders, and minimal monochrome white/gray states.
 - **Tight Symmetrical Compact Width & Fixed-Width Slots**:
   - `compactBarWidth` hugs active sections cleanly with uniform `barSectionSpacing` gaps around `ClockWidget`, and `NowBarPill.maxAllowedWidth` avoids circular bindings.
-  - `BluetoothWidget`, `NetworkWidget`, and `MonitorWidget` (`Icons.display`) render `Appearance.barButtonHeight` icon controls; `AudioWidget` omits the word `"Mute"` when muted (icon-only); `ControlCenterWidget` displays the CPU icon and `%` (keeping `Saver | Balanced | Turbo` exclusively inside its popup without duplicating it in `BatteryWidget`).
-  - `AudioWidget`, `BatteryWidget`, `MonitorWidget`, `ControlCenterWidget`, and `ClockWidget` lock scaled horizontal widths (`62`, `48`, `26`, `52`, and `122` px via `Fonts.scale()`) with tabular digits (`tnum`) grouped by `1px × 12px` hairline dividers so toggling any control changes bar width by `0px`.
+  - `BluetoothWidget`, `NetworkWidget`, and `MonitorWidget` (`Icons.display`) render compact `20px` icon controls; `AudioWidget` shows dimmed `volume%` with a slashed speaker icon when muted (omitting `"Mute"` and eliminating empty gaps); `ControlCenterWidget` displays the CPU icon and `%` (keeping `Saver | Balanced | Turbo` exclusively inside its popup without duplicating it in `BatteryWidget`).
+  - `AudioWidget`, `BatteryWidget`, `MonitorWidget`, `ControlCenterWidget`, and `ClockWidget` lock tight scaled horizontal widths (`54`, `36`, `20`, `46`, and `112` px via `Fonts.scale()`) with uniform `11px` spacing and tabular digits (`tnum`)—no extra dividers—so every visual gap is even and toggling any control changes bar width by `0px`.
 
 ---
 

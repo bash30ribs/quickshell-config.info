@@ -41,7 +41,8 @@ PanelWindow {
     readonly property real screenWidth: root.screen ? root.screen.width : 1920
     readonly property real screenHeight: root.screen ? root.screen.height : 1200
     readonly property int notchEarSize: (root.isCompact && root.isHorizontal) ? 14 : 0
-    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + (Appearance.barSectionSpacing * 2))
+    readonly property int compactLeftGap: (root.isCompact && root.isHorizontal && !nowBarPill.pillActive) ? 2 : Appearance.barSectionSpacing
+    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + root.compactLeftGap + Appearance.barSectionSpacing)
     readonly property real compactBarWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2) - (root.notchEarSize * 2)), Math.max(Appearance.barThickness, Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2))))
     // Synchronized 2-phase edge-drop & show/hide choreography state
     property string pendingEdge: Appearance.barEdge
@@ -707,6 +708,8 @@ PanelWindow {
                 }
 
                 NowBarPill {
+                    id: nowBarPill
+
                     controller: root.mediaController
                     audioService: root.audioService
                     audioSync: root.audioSync
@@ -719,17 +722,17 @@ PanelWindow {
             ClockWidget {
                 id: clockWidget
 
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (leftSection.x + leftSection.width + Appearance.barSectionSpacing) : Math.round((barContainer.width - width) / 2))
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (leftSection.x + leftSection.width + root.compactLeftGap) : Math.round((barContainer.width - width) / 2))
                 y: root.isVertical ? (root.isCompact ? (leftSection.y + leftSection.height + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.height - height) / 2)) : Math.round((barContainer.height - height) / 2)
                 powerService: root.powerService
             }
 
-            // Right / Bottom section: fixed-width status & system controls
+            // Right / Bottom section: evenly spaced fixed-width status & system controls
             Grid {
                 id: rightSection
 
-                columns: root.isVertical ? 1 : 8
-                columnSpacing: Appearance.barSpacing
+                columns: root.isVertical ? 1 : 6
+                columnSpacing: root.isVertical ? Appearance.barSpacing : 11
                 rowSpacing: root.isVertical ? (Appearance.barSpacing + 2) : Appearance.barSpacing
                 horizontalItemAlignment: Grid.AlignHCenter
                 verticalItemAlignment: Grid.AlignVCenter
@@ -750,21 +753,6 @@ PanelWindow {
                     service: root.networkService
                 }
 
-                Item {
-                    visible: !root.isVertical
-                    width: root.isVertical ? 0 : 7
-                    height: root.isVertical ? 0 : Appearance.barButtonHeight
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 1
-                        height: 12
-                        radius: 0.5
-                        color: Qt.rgba(1, 1, 1, 0.14)
-                    }
-
-                }
-
                 AudioWidget {
                     id: audioWidget
 
@@ -775,21 +763,6 @@ PanelWindow {
                     id: monitorWidget
 
                     service: root.brightnessService
-                }
-
-                Item {
-                    visible: !root.isVertical
-                    width: root.isVertical ? 0 : 7
-                    height: root.isVertical ? 0 : Appearance.barButtonHeight
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 1
-                        height: 12
-                        radius: 0.5
-                        color: Qt.rgba(1, 1, 1, 0.14)
-                    }
-
                 }
 
                 BatteryWidget {

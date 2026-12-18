@@ -34,7 +34,7 @@ Item {
         readonly property bool isHovered: batMouse.containsMouse
 
         implicitHeight: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Appearance.barButtonHeight
-        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Fonts.scale(48))
+        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Fonts.scale(36))
         width: implicitWidth
         height: implicitHeight
         radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusMedium : Appearance.buttonRadius) : 8
@@ -51,7 +51,7 @@ Item {
 
             anchors.centerIn: parent
             visible: !root.isVertical
-            spacing: 2
+            spacing: 1
 
             // Battery Capacity Number
             Text {

@@ -926,5 +926,25 @@ pkill -x qs; qs -d &
 ```
 To restore the previous outer window gap, set `gaps_out = 4` in `~/.config/hypr/modules/looknfeel.lua` and run `hyprctl reload`.
 
+---
+
+## 2026-12-19 — Modern Calendar Redesign & Evenly Distributed Bar Spacing (`dc9ec79..HEAD`)
+
+### Summary of Changes
+1. **Calendar Popup Redesign (`widgets/ClockWidget.qml`)**:
+   - Replaced the centered hero icon, oversized `34px` date label, misaligned `"W"` week-number rail, and shifting bottom month bar with a compact `318×374` Apple-style layout: weekday + date header with live `tnum` time (switching to a one-click `Today` pill when browsing other months), fixed left/right month navigation chevrons (`chevron_left` / `chevron_right`), clean `7 × 42px` grid (`Su`–`Sa` with softer weekend tones, circular `28×28` today badge, hover tints, clickable adjacent-month jump), and a quiet footer showing ISO week, day of year, and slim year-progress bar.
+2. **Evenly Distributed Bar Widget Spacing (`bar/Bar.qml`, `components/BarButton.qml`, `widgets/AudioWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/BluetoothWidget.qml`, `widgets/ClockWidget.qml`, `widgets/ControlCenterWidget.qml`, `widgets/MonitorWidget.qml`, `widgets/NetworkWidget.qml`, `README.md`)**:
+   - Removed the two `|` divider items in `rightSection` and changed `columnSpacing` to a uniform `11px` across all 6 controls; tightened `BarButton` icon-text spacing to `4px` and added `compactLeftGap` (`2px` when `NowBarPill` is hidden) so visual ink-to-ink gaps stay balanced across the entire notch.
+   - Tightened fixed widget widths to match real glyph ink (`Bluetooth`/`Network`/`Monitor`: `20`, `Audio`: `54`, `Battery`: `36`, `ControlCenter`: `46`, `Clock`: `112` scaled by `Fonts.scale()`) and kept muted `AudioWidget` displaying dimmed `volume%` alongside the slashed speaker icon (zero `"Mute"` word, zero blank hole, `0px` bar resize across toggles).
+
+### Rollback Commands
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```
+
+
 
 

@@ -28,7 +28,7 @@ Item {
 
         icon: Icons.display
         iconSize: root.iconSize
-        fixedWidth: Appearance.barButtonHeight
+        fixedWidth: Math.max(20, Fonts.scale(20))
         customColor: Qt.rgba(1, 1, 1, 0.88)
         accentActive: false
         active: monPopup.open

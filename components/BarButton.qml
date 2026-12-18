@@ -40,7 +40,7 @@ Rectangle {
 
         anchors.centerIn: parent
         columns: root.vertical ? 1 : 2
-        columnSpacing: Appearance.spacingMedium - 2 // 6px
+        columnSpacing: 4
         rowSpacing: 0
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter

@@ -101,8 +101,8 @@ Item {
 
         icon: Icons.useMaterialSymbols ? "speed" : "󰓅"
         iconSize: root.iconSize
-        customPadding: 5
-        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(52))
+        customPadding: 2
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(46))
         showDot: !!(root.powerService && root.powerService.keepAwake)
         dotColor: Qt.rgba(1, 1, 1, 0.9)
         text: Appearance.barIsVertical ? "" : ((root.hardwareService ? root.hardwareService.cpuUsage : 0) + "%")

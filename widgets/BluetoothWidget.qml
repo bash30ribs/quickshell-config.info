@@ -28,7 +28,7 @@ Item {
         icon: root.service.icon
         iconSize: root.iconSize
         text: ""
-        fixedWidth: Appearance.barButtonHeight
+        fixedWidth: Math.max(20, Fonts.scale(20))
         accentActive: root.service.connectedDevices.length > 0
         customColor: root.service.bluetoothEnabled ? (root.service.connectedDevices.length > 0 ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.68)) : Qt.rgba(1, 1, 1, 0.36)
         active: btPopup.open
