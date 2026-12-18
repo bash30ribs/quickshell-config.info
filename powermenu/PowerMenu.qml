@@ -737,8 +737,9 @@ PanelWindow {
         anchors.bottomMargin: (Appearance.barVisible && Appearance.barIsBottom) ? (Appearance.barHeight + 14) : 32
         width: root.targetWidth
         height: root.targetHeight
-        radius: 20
+        radius: 18
         baseColor: Theme.barBackground
+        accentTint: "#ffffff"
         opacity: Math.min(1, root.animProgress * 1.5)
         scale: 0.91 + 0.09 * Math.max(0, root.animProgress)
 
@@ -765,10 +766,10 @@ PanelWindow {
 
                     Layout.preferredHeight: 28
                     Layout.preferredWidth: segmentedRow.implicitWidth + 8
-                    radius: 14
-                    color: Theme.withAlpha(Theme.darker_background, 0.55)
-                    border.width: 1
-                    border.color: Theme.withAlpha(Theme.glassBorderColor, 0.22)
+                    radius: 10
+                    color: Qt.rgba(1, 1, 1, 0.055)
+                    border.width: 0
+                    border.color: "transparent"
 
                     // Sliding Active Indicator Pill (Tap Pill Glide)
                     TapGlide {
@@ -800,8 +801,8 @@ PanelWindow {
 
                         y: 2
                         height: 24
-                        radius: 12
-                        color: Theme.accent
+                        radius: 8
+                        color: Qt.rgba(1, 1, 1, 0.16)
                         x: powerTabGlide.glideX
                         width: powerTabGlide.glideWidth
                     }
@@ -831,7 +832,7 @@ PanelWindow {
                                     text: Icons.power
                                     font.family: Icons.effectiveFont(text)
                                     font.pixelSize: 12
-                                    color: (root.currentView === "power") ? Theme.darker_background : (sessionTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "power") ? "#ffffff" : (sessionTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -848,7 +849,7 @@ PanelWindow {
                                     font.family: Fonts.uiFont
                                     font.pixelSize: 11
                                     font.bold: (root.currentView === "power")
-                                    color: (root.currentView === "power") ? Theme.darker_background : (sessionTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "power") ? "#ffffff" : (sessionTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -895,7 +896,7 @@ PanelWindow {
                                     text: Icons.palette
                                     font.family: Icons.effectiveFont(text)
                                     font.pixelSize: 12
-                                    color: (root.currentView === "theme") ? Theme.darker_background : (themeTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "theme") ? "#ffffff" : (themeTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -912,7 +913,7 @@ PanelWindow {
                                     font.family: Fonts.uiFont
                                     font.pixelSize: 11
                                     font.bold: (root.currentView === "theme")
-                                    color: (root.currentView === "theme") ? Theme.darker_background : (themeTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "theme") ? "#ffffff" : (themeTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -962,7 +963,7 @@ PanelWindow {
                                     text: Icons.wallpaper
                                     font.family: Icons.effectiveFont(text)
                                     font.pixelSize: 12
-                                    color: (root.currentView === "wallpaper") ? Theme.darker_background : (wallpaperTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "wallpaper") ? "#ffffff" : (wallpaperTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -979,7 +980,7 @@ PanelWindow {
                                     font.family: Fonts.uiFont
                                     font.pixelSize: 11
                                     font.bold: (root.currentView === "wallpaper")
-                                    color: (root.currentView === "wallpaper") ? Theme.darker_background : (wallpaperTabMouse.containsMouse ? Theme.bright_foreground : Theme.foreground)
+                                    color: (root.currentView === "wallpaper") ? "#ffffff" : (wallpaperTabMouse.containsMouse ? Theme.bright_foreground : Qt.rgba(1, 1, 1, 0.58))
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     Behavior on color {
@@ -1074,7 +1075,7 @@ PanelWindow {
                         else if (root.currentView === "theme")
                             return (root.themeIndex >= 0 && root.themeIndex < root.themesCount && root.themes[root.themeIndex].accent) ? root.themes[root.themeIndex].accent : Theme.accent;
                         else
-                            return Theme.accent;
+                            return Theme.glassLabel;
                     }
                     Layout.alignment: Qt.AlignVCenter
 
@@ -1492,13 +1493,13 @@ PanelWindow {
                         width: Math.min(160, parent.width * 0.25)
                         height: 3
                         radius: 1.5
-                        color: Theme.withAlpha(Theme.selection, 0.4)
+                        color: Qt.rgba(1, 1, 1, 0.1)
                         visible: themesList.contentWidth > (themesList.width + 4)
 
                         Rectangle {
                             height: parent.height
                             radius: parent.radius
-                            color: Theme.accent
+                            color: Qt.rgba(1, 1, 1, 0.45)
                             width: Math.max(20, parent.width * (themesList.width / Math.max(1, themesList.contentWidth)))
                             x: {
                                 var scrollableDist = themesList.contentWidth - themesList.width;
@@ -1686,7 +1687,7 @@ PanelWindow {
                                 anchors.margins: 1
                                 height: 28
                                 radius: Appearance.powerMenuRadiusActive - 1
-                                opacity: (wallCardMouse.containsMouse || wallCardItem.isSelected) ? 1 : 0
+                                opacity: wallCardMouse.containsMouse ? 1 : 0
                                 visible: opacity > 0
 
                                 Text {
@@ -1750,8 +1751,8 @@ PanelWindow {
                                 anchors.fill: parent
                                 radius: Appearance.powerMenuRadiusActive
                                 color: "transparent"
-                                border.color: Appearance.wallpaperSwitcherCardBorder ? (wallCardItem.isSelected ? Theme.accent : Theme.withAlpha(Theme.selection, 0.5)) : "transparent"
-                                border.width: Appearance.wallpaperSwitcherCardBorder ? (wallCardItem.isSelected ? 2 : 1) : 0
+                                border.color: wallCardItem.isSelected ? Qt.rgba(1, 1, 1, 0.72) : "transparent"
+                                border.width: wallCardItem.isSelected ? 1.5 : 0
 
                                 Behavior on border.color {
                                     ColorAnimation {
@@ -1797,13 +1798,13 @@ PanelWindow {
                         width: Math.min(160, parent.width * 0.25)
                         height: 3
                         radius: 1.5
-                        color: Theme.withAlpha(Theme.selection, 0.4)
+                        color: Qt.rgba(1, 1, 1, 0.1)
                         visible: wallpapersList.contentWidth > (wallpapersList.width + 4)
 
                         Rectangle {
                             height: parent.height
                             radius: parent.radius
-                            color: Theme.accent
+                            color: Qt.rgba(1, 1, 1, 0.45)
                             width: Math.max(20, parent.width * (wallpapersList.width / Math.max(1, wallpapersList.contentWidth)))
                             x: {
                                 var scrollableDist = wallpapersList.contentWidth - wallpapersList.width;

@@ -245,6 +245,7 @@ QtObject {
     property int animDurationSlow: 250
     property int animDurationSpring: 320
     property double lastBarPopupAt: 0
+    property var activeBarPopup: null
 
     signal closeBarPopups()
     signal closeOtherBarPopups(var source)

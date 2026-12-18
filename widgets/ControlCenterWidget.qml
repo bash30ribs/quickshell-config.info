@@ -137,7 +137,7 @@ Item {
 
         anchorItem: usageButton
         showDefaultHeader: false
-        contentWidth: 280
+        contentWidth: 272
         contentHeight: mainCol.implicitHeight + (Appearance.popupPadding * 2)
         onOpenChanged: {
             if (root.hardwareService)
@@ -156,108 +156,69 @@ Item {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            spacing: 10
+            spacing: 12
 
-            // 1. Hero Header: Title, Uptime & Status Badge
+            // 1. Minimal Header: System + Uptime & Subtle Mode Label
             Item {
                 width: parent.width
-                height: 30
+                height: 28
 
-                Row {
+                Column {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 9
+                    spacing: 1
 
-                    Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 8
-                        color: Theme.withAlpha(root.profileColor, 0.16)
-                        border.width: 1
-                        border.color: Theme.withAlpha(root.profileColor, 0.35)
-                        antialiasing: true
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.profileIcon
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: 13
-                            color: root.profileColor
-                        }
-
+                    Text {
+                        text: "System"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: Theme.bright_foreground
                     }
 
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 1
+                    Text {
+                        text: {
+                            if (!root.powerService.uptime)
+                                return "Performance & Controls";
 
-                        Text {
-                            text: "Performance"
-                            font.family: Fonts.uiFont
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            color: Theme.bright_foreground
+                            var u = root.powerService.uptime.replace(/^up\s*/i, "").replace(/,\s*/g, " ").replace(/hours?/i, "h").replace(/minutes?/i, "m").replace(/seconds?/i, "s").replace(/days?/i, "d");
+                            return "Up " + u.trim();
                         }
-
-                        Text {
-                            text: {
-                                if (!root.powerService.uptime)
-                                    return "System Profile";
-
-                                var u = root.powerService.uptime.replace(/^up\s*/i, "").replace(/,\s*/g, " ").replace(/hours?/i, "h").replace(/minutes?/i, "m").replace(/seconds?/i, "s").replace(/days?/i, "d");
-                                return "System · Up " + u.trim();
-                            }
-                            font.family: Fonts.uiFont
-                            font.pixelSize: 9
-                            color: Theme.glassSubtext
-                        }
-
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 10
+                        color: Theme.glassSubtext
                     }
 
                 }
 
-                // Profile Badge Pill with Glowing Dot
-                Rectangle {
+                Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 20
-                    width: badgeContent.implicitWidth + 14
-                    radius: 10
-                    color: Theme.withAlpha(root.profileColor, 0.14)
-                    border.width: 1
-                    border.color: Theme.withAlpha(root.profileColor, 0.35)
-                    antialiasing: true
+                    spacing: 5
 
-                    Row {
-                        id: badgeContent
+                    Rectangle {
+                        width: 5
+                        height: 5
+                        radius: 2.5
+                        color: Qt.rgba(1, 1, 1, 0.85)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
 
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Rectangle {
-                            width: 5
-                            height: 5
-                            radius: 2.5
-                            color: root.profileColor
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            text: root.profileLabelText
-                            font.family: Fonts.uiFont
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            color: root.profileColor
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
+                    Text {
+                        text: root.profileLabelText
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 9
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                        color: Theme.glassSubtext
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
                 }
 
             }
 
-            // 2. Floating Sliding Governor Capsule
+            // 2. Borderless Segmented Power Profile Switcher
             Rectangle {
                 id: governorTrack
 
@@ -265,14 +226,12 @@ Item {
                 readonly property int activeIndex: root.isSaver ? 0 : (root.isPerf ? 2 : 1)
 
                 width: parent.width
-                height: 34
+                height: 32
                 radius: 10
-                color: Qt.rgba(1, 1, 1, 0.04)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 0
                 antialiasing: true
 
-                // Sliding Liquid Selection Pill (Tap Pill Glide)
                 TapGlide {
                     id: governorGlide
 
@@ -289,55 +248,28 @@ Item {
                     width: governorGlide.glideWidth
                     height: governorTrack.height - 4
                     radius: 8
-                    color: Theme.withAlpha(root.profileColor, 0.22)
-                    border.width: 1
-                    border.color: Theme.withAlpha(root.profileColor, 0.45)
+                    color: Qt.rgba(1, 1, 1, 0.16)
+                    border.width: 0
                     antialiasing: true
-
-                    // Top diffuse specular sheen
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: Math.max(3, parent.height * 0.4)
-                        radius: parent.radius
-                        antialiasing: true
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: Qt.rgba(1, 1, 1, 0.14)
-                            }
-
-                            GradientStop {
-                                position: 1
-                                color: "transparent"
-                            }
-
-                        }
-
-                    }
-
                 }
 
                 Row {
                     anchors.fill: parent
                     anchors.margins: 2
 
-                    // Option 1: Saver
                     Item {
                         width: governorTrack.itemWidth
                         height: parent.height
 
                         Row {
                             anchors.centerIn: parent
-                            spacing: 5
+                            spacing: 4
 
                             Text {
                                 text: Icons.useMaterialSymbols ? "eco" : "󰌪"
                                 font.family: Icons.effectiveFont(text)
                                 font.pixelSize: 11
-                                color: root.isSaver ? Theme.green : Theme.muted
+                                color: root.isSaver ? "#ffffff" : Qt.rgba(1, 1, 1, 0.52)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -345,8 +277,8 @@ Item {
                                 text: "Saver"
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
-                                font.weight: root.isSaver ? Font.DemiBold : Font.Normal
-                                color: root.isSaver ? Theme.bright_foreground : (saverHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
+                                font.weight: root.isSaver ? Font.DemiBold : Font.Medium
+                                color: root.isSaver ? "#ffffff" : (saverHover.hovered ? Qt.rgba(1, 1, 1, 0.9) : Qt.rgba(1, 1, 1, 0.58))
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -367,7 +299,6 @@ Item {
 
                     }
 
-                    // Option 2: Balanced
                     Item {
                         width: governorTrack.itemWidth
                         height: parent.height
@@ -380,7 +311,7 @@ Item {
                                 text: Icons.useMaterialSymbols ? "balance" : "󰈐"
                                 font.family: Icons.effectiveFont(text)
                                 font.pixelSize: 11
-                                color: root.isBalanced ? Theme.cyan : Theme.muted
+                                color: root.isBalanced ? "#ffffff" : Qt.rgba(1, 1, 1, 0.52)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -388,8 +319,8 @@ Item {
                                 text: "Balanced"
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
-                                font.weight: root.isBalanced ? Font.DemiBold : Font.Normal
-                                color: root.isBalanced ? Theme.bright_foreground : (balHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
+                                font.weight: root.isBalanced ? Font.DemiBold : Font.Medium
+                                color: root.isBalanced ? "#ffffff" : (balHover.hovered ? Qt.rgba(1, 1, 1, 0.9) : Qt.rgba(1, 1, 1, 0.58))
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -410,7 +341,6 @@ Item {
 
                     }
 
-                    // Option 3: Turbo
                     Item {
                         width: governorTrack.itemWidth
                         height: parent.height
@@ -423,7 +353,7 @@ Item {
                                 text: Icons.useMaterialSymbols ? "bolt" : "󰓅"
                                 font.family: Icons.effectiveFont(text)
                                 font.pixelSize: 11
-                                color: root.isPerf ? Theme.red : Theme.glassSubtext
+                                color: root.isPerf ? "#ffffff" : Qt.rgba(1, 1, 1, 0.52)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -431,8 +361,8 @@ Item {
                                 text: "Turbo"
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
-                                font.weight: root.isPerf ? Font.DemiBold : Font.Normal
-                                color: root.isPerf ? Theme.bright_foreground : (perfHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
+                                font.weight: root.isPerf ? Font.DemiBold : Font.Medium
+                                color: root.isPerf ? "#ffffff" : (perfHover.hovered ? Qt.rgba(1, 1, 1, 0.9) : Qt.rgba(1, 1, 1, 0.58))
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -457,415 +387,232 @@ Item {
 
             }
 
-            // 3. 3-Column visionOS Metric Stat Tiles (CPU, RAM, TEMP)
+            // 3. Clean Borderless 3-Column Metrics Strip
             Row {
                 id: statsRow
 
-                readonly property int baseTileWidth: Math.floor((width - (spacing * 2)) / 3)
+                readonly property real colWidth: (width - 2) / 3
 
                 width: parent.width
-                spacing: 6
+                height: 52
 
-                // Tile 1: CPU Load
-                Rectangle {
-                    id: cpuTile
+                // CPU
+                Column {
+                    width: statsRow.colWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
 
-                    readonly property color cpuColor: root.hardwareService.cpuPercent > 75 ? Theme.red : (root.hardwareService.cpuPercent > 40 ? Theme.yellow : Theme.accent)
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "CPU"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 9
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                        color: Theme.glassSubtext
+                    }
 
-                    width: statsRow.baseTileWidth
-                    height: 76
-                    radius: 10
-                    color: cpuHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: cpuHover.hovered ? Theme.withAlpha(cpuColor, 0.35) : Qt.rgba(1, 1, 1, 0.08)
-                    antialiasing: true
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.hardwareService.cpuPercent + "%"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        font.features: ({
+                            "tnum": 1
+                        })
+                        color: Theme.bright_foreground
+                    }
 
-                    // Top diffuse sheen
                     Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 20
-                        radius: parent.radius
-                        antialiasing: true
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 44
+                        height: 2
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.12)
 
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                            }
+                        Rectangle {
+                            height: parent.height
+                            radius: 1
+                            width: Math.max(2, Math.min(parent.width, parent.width * (root.hardwareService.cpuPercent / 100)))
+                            color: root.hardwareService.cpuPercent >= 85 ? Theme.red : Qt.rgba(1, 1, 1, 0.88)
 
-                            GradientStop {
-                                position: 1
-                                color: "transparent"
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: 240
+                                    easing.type: Easing.OutCubic
+                                }
+
                             }
 
                         }
 
                     }
 
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 4
+                }
 
-                        // Header: Icon + Metric Label
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 5
+                Rectangle {
+                    width: 1
+                    height: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Qt.rgba(1, 1, 1, 0.09)
+                }
 
-                            Text {
-                                text: Icons.useMaterialSymbols ? "speed" : "󰻠"
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: 11
-                                color: cpuTile.cpuColor
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
+                // RAM
+                Column {
+                    width: statsRow.colWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
 
-                            Text {
-                                text: "CPU"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 9
-                                font.weight: Font.Bold
-                                color: Theme.glassSubtext
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "RAM"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 9
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                        color: Theme.glassSubtext
+                    }
 
-                        }
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 2
 
-                        // Prominent Value
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.hardwareService.cpuPercent + "%"
+                            text: root.hardwareService.ramUsedGb
                             font.family: Fonts.uiFont
-                            font.pixelSize: 17
-                            font.weight: Font.Bold
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
+                            font.features: ({
+                                "tnum": 1
+                            })
                             color: Theme.bright_foreground
                         }
 
-                        Item {
-                            width: 1
-                            height: 2
+                        Text {
+                            text: "GB"
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 9
+                            font.weight: Font.Medium
+                            color: Theme.glassSubtext
+                            anchors.baseline: parent.children[0].baseline
                         }
 
-                        // Micro Capsule Meter
+                    }
+
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 44
+                        height: 2
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.12)
+
                         Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: Qt.rgba(1, 1, 1, 0.1)
+                            height: parent.height
+                            radius: 1
+                            width: Math.max(2, Math.min(parent.width, parent.width * (root.hardwareService.ramPercent / 100)))
+                            color: root.hardwareService.ramPercent >= 88 ? Theme.red : Qt.rgba(1, 1, 1, 0.88)
 
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: Math.max(3, parent.width * (root.hardwareService.cpuPercent / 100))
-                                radius: 1.5
-                                color: cpuTile.cpuColor
-                                antialiasing: true
-
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: 250
-                                        easing.type: Easing.OutCubic
-                                    }
-
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: 240
+                                    easing.type: Easing.OutCubic
                                 }
 
                             }
 
                         }
 
-                    }
-
-                    HoverHandler {
-                        id: cpuHover
                     }
 
                 }
 
-                // Tile 2: Memory (RAM)
                 Rectangle {
-                    id: ramTile
-
-                    readonly property color ramColor: root.hardwareService.ramPercent > 85 ? Theme.red : Theme.cyan
-
-                    width: statsRow.baseTileWidth
-                    height: 76
-                    radius: 10
-                    color: ramHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: ramHover.hovered ? Theme.withAlpha(ramColor, 0.35) : Qt.rgba(1, 1, 1, 0.08)
-                    antialiasing: true
-
-                    // Top diffuse sheen
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 20
-                        radius: parent.radius
-                        antialiasing: true
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                            }
-
-                            GradientStop {
-                                position: 1
-                                color: "transparent"
-                            }
-
-                        }
-
-                    }
-
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 4
-
-                        // Header: Icon + Metric Label
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 5
-
-                            Text {
-                                text: Icons.useMaterialSymbols ? "memory" : "󰍛"
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: 11
-                                color: ramTile.ramColor
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: "RAM"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 9
-                                font.weight: Font.Bold
-                                color: Theme.glassSubtext
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                        }
-
-                        // Prominent Value with Unit
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 3
-
-                            Text {
-                                text: root.hardwareService.ramUsedGb
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 17
-                                font.weight: Font.Bold
-                                color: Theme.bright_foreground
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: "GB"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                color: Theme.muted
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 2
-                            }
-
-                        }
-
-                        Item {
-                            width: 1
-                            height: 2
-                        }
-
-                        // Micro Capsule Meter
-                        Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: Qt.rgba(1, 1, 1, 0.1)
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: Math.max(3, parent.width * (root.hardwareService.ramPercent / 100))
-                                radius: 1.5
-                                color: ramTile.ramColor
-                                antialiasing: true
-
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: 300
-                                        easing.type: Easing.OutCubic
-                                    }
-
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    HoverHandler {
-                        id: ramHover
-                    }
-
+                    width: 1
+                    height: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Qt.rgba(1, 1, 1, 0.09)
                 }
 
-                // Tile 3: Core Temperature (Thermal)
-                Rectangle {
-                    id: tempTile
+                // TEMP
+                Column {
+                    width: statsRow.colWidth
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
 
-                    readonly property color tempColor: root.hardwareService.tempCelsius > 75 ? Theme.red : (root.hardwareService.tempCelsius > 55 ? Theme.yellow : Theme.green)
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "TEMP"
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 9
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                        color: Theme.glassSubtext
+                    }
 
-                    width: statsRow.width - cpuTile.width - ramTile.width - (statsRow.spacing * 2)
-                    height: 76
-                    radius: 10
-                    color: tempHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.04)
-                    border.width: 1
-                    border.color: tempHover.hovered ? Theme.withAlpha(tempColor, 0.35) : Qt.rgba(1, 1, 1, 0.08)
-                    antialiasing: true
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 1
 
-                    // Top diffuse sheen
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 20
-                        radius: parent.radius
-                        antialiasing: true
+                        Text {
+                            text: root.hardwareService.tempCelsius
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
+                            font.features: ({
+                                "tnum": 1
+                            })
+                            color: Theme.bright_foreground
+                        }
 
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: Qt.rgba(1, 1, 1, 0.06)
-                            }
-
-                            GradientStop {
-                                position: 1
-                                color: "transparent"
-                            }
-
+                        Text {
+                            text: "°C"
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 9
+                            font.weight: Font.Medium
+                            color: Theme.glassSubtext
+                            anchors.baseline: parent.children[0].baseline
                         }
 
                     }
 
-                    Column {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 4
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 44
+                        height: 2
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.12)
 
-                        // Header: Icon + Metric Label
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 5
-
-                            Text {
-                                text: Icons.useMaterialSymbols ? "thermostat" : "󰔏"
-                                font.family: Icons.effectiveFont(text)
-                                font.pixelSize: 11
-                                color: tempTile.tempColor
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: "TEMP"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 9
-                                font.weight: Font.Bold
-                                color: Theme.glassSubtext
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                        }
-
-                        // Prominent Value with Unit
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 2
-
-                            Text {
-                                text: root.hardwareService.tempCelsius
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 17
-                                font.weight: Font.Bold
-                                color: Theme.bright_foreground
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: "°C"
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 10
-                                font.weight: Font.DemiBold
-                                color: Theme.muted
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 2
-                            }
-
-                        }
-
-                        Item {
-                            width: 1
-                            height: 2
-                        }
-
-                        // Micro Capsule Meter
                         Rectangle {
-                            width: parent.width
-                            height: 3
-                            radius: 1.5
-                            color: Qt.rgba(1, 1, 1, 0.1)
+                            height: parent.height
+                            radius: 1
+                            width: Math.max(2, Math.min(parent.width, parent.width * (root.hardwareService.tempCelsius / 100)))
+                            color: root.hardwareService.tempCelsius >= 82 ? Theme.red : Qt.rgba(1, 1, 1, 0.88)
 
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: Math.max(3, Math.min(parent.width, parent.width * (root.hardwareService.tempCelsius / 100)))
-                                radius: 1.5
-                                color: tempTile.tempColor
-                                antialiasing: true
-
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: 300
-                                        easing.type: Easing.OutCubic
-                                    }
-
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: 240
+                                    easing.type: Easing.OutCubic
                                 }
 
                             }
 
                         }
 
-                    }
-
-                    HoverHandler {
-                        id: tempHover
                     }
 
                 }
 
             }
 
-            // 3b. Real-Time CPU Telemetry Sparkline
-            Rectangle {
+            // 3b. Borderless CPU Sparkline
+            Item {
                 id: sparkCard
 
                 readonly property var samples: root.hardwareService ? (root.hardwareService.cpuHistory || []) : []
 
                 width: parent.width
-                height: 36
-                radius: 8
-                color: Qt.rgba(1, 1, 1, 0.03)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07)
+                height: 28
                 visible: samples.length >= 2
                 onSamplesChanged: {
                     if (usagePopup.open)
@@ -887,7 +634,6 @@ Item {
                     id: sparkCanvas
 
                     anchors.fill: parent
-                    anchors.margins: 4
                     onPaint: {
                         var ctx = getContext("2d");
                         ctx.clearRect(0, 0, width, height);
@@ -897,13 +643,13 @@ Item {
 
                         var stepX = width / Math.max(1, pts.length - 1);
                         var grad = ctx.createLinearGradient(0, 0, 0, height);
-                        grad.addColorStop(0, Theme.withAlpha(Theme.accent, 0.38));
-                        grad.addColorStop(1, Theme.withAlpha(Theme.accent, 0.02));
+                        grad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+                        grad.addColorStop(1, "rgba(255, 255, 255, 0.0)");
                         ctx.beginPath();
                         ctx.moveTo(0, height);
                         for (var i = 0; i < pts.length; i++) {
                             var px = i * stepX;
-                            var py = height - Math.max(2, (Math.min(100, pts[i]) / 100) * (height - 3));
+                            var py = height - Math.max(2, (Math.min(100, pts[i]) / 100) * (height - 4));
                             ctx.lineTo(px, py);
                         }
                         ctx.lineTo((pts.length - 1) * stepX, height);
@@ -913,105 +659,77 @@ Item {
                         ctx.beginPath();
                         for (var j = 0; j < pts.length; j++) {
                             var lx = j * stepX;
-                            var ly = height - Math.max(2, (Math.min(100, pts[j]) / 100) * (height - 3));
+                            var ly = height - Math.max(2, (Math.min(100, pts[j]) / 100) * (height - 4));
                             if (j === 0)
                                 ctx.moveTo(lx, ly);
                             else
                                 ctx.lineTo(lx, ly);
                         }
-                        ctx.strokeStyle = Theme.accent;
-                        ctx.lineWidth = 1.6;
+                        ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+                        ctx.lineWidth = 1.4;
                         ctx.stroke();
-                        // Live leading dot
                         var lastX = (pts.length - 1) * stepX;
-                        var lastY = height - Math.max(2, (Math.min(100, pts[pts.length - 1]) / 100) * (height - 3));
+                        var lastY = height - Math.max(2, (Math.min(100, pts[pts.length - 1]) / 100) * (height - 4));
                         ctx.beginPath();
-                        ctx.arc(lastX, lastY, 2.5, 0, Math.PI * 2);
-                        ctx.fillStyle = Theme.bright_foreground;
+                        ctx.arc(lastX, lastY, 2.2, 0, Math.PI * 2);
+                        ctx.fillStyle = "#ffffff";
                         ctx.fill();
                     }
                 }
 
             }
 
-            // 4. Refined Peak Process Chip
-            Rectangle {
-                id: topTaskChip
-
+            // 4. Minimal Single-Line Peak Process Readout
+            Item {
                 width: parent.width
-                height: 28
-                radius: 8
+                height: 18
                 visible: root.hardwareService.topProcess !== ""
-                color: topTaskHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.035)
-                border.width: 1
-                border.color: topTaskHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                antialiasing: true
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Peak"
+                    font.family: Fonts.uiFont
+                    font.pixelSize: 10
+                    color: Theme.glassSubtext
+                }
 
                 Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
+                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-
-                    Text {
-                        text: Icons.useMaterialSymbols ? "local_fire_department" : "󰈸"
-                        font.family: Icons.effectiveFont(text)
-                        font.pixelSize: 12
-                        color: Theme.orange
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "Peak:"
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 10
-                        color: Theme.glassSubtext
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
 
                     Text {
                         text: root.hardwareService.topProcess
                         font.family: Fonts.uiFont
                         font.pixelSize: 10
                         font.weight: Font.Medium
-                        color: Theme.bright_foreground
+                        color: Theme.glassLabel
                         elide: Text.ElideRight
-                        width: Math.min(implicitWidth, 120)
+                        width: Math.min(implicitWidth, 145)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: root.hardwareService.topProcessCpu
+                        font.family: Fonts.monoFont
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                        font.features: ({
+                            "tnum": 1
+                        })
+                        color: Theme.bright_foreground
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                 }
 
-                // CPU Badge
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: 18
-                    width: topCpuText.implicitWidth + 10
-                    radius: 5
-                    color: Theme.withAlpha(Theme.orange, 0.15)
-                    border.width: 1
-                    border.color: Theme.withAlpha(Theme.orange, 0.35)
-                    antialiasing: true
+            }
 
-                    Text {
-                        id: topCpuText
-
-                        anchors.centerIn: parent
-                        text: root.hardwareService.topProcessCpu
-                        font.family: Fonts.monoFont
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        color: Theme.orange
-                    }
-
-                }
-
-                HoverHandler {
-                    id: topTaskHover
-                }
-
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Qt.rgba(1, 1, 1, 0.08)
             }
 
             // 5. Compact 2x2 Quick System Toggles: DND, Blur, Keep Awake & Snip
@@ -1073,42 +791,17 @@ Item {
                 onTriggered: Quickshell.execDetached(["qs", "ipc", "call", "snipping", "open"])
             }
 
-            // 6. Mornye Glass Action Button: Activity Monitor
+            // 6. Borderless Action Row: Activity Monitor
             Rectangle {
                 id: monitorBtn
 
                 width: parent.width
                 height: 32
-                radius: 8
-                color: monitorHover.hovered ? Theme.withAlpha(Theme.accent, 0.18) : Qt.rgba(1, 1, 1, 0.045)
-                border.width: 1
-                border.color: monitorHover.hovered ? Theme.withAlpha(Theme.accent, 0.45) : Qt.rgba(1, 1, 1, 0.09)
+                radius: 10
+                color: monitorHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                border.width: 0
                 antialiasing: true
-                scale: monitorMouse.pressed ? 0.975 : (monitorHover.hovered ? 1.015 : 1)
-
-                // Top diffuse sheen
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 12
-                    radius: parent.radius
-                    antialiasing: true
-
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0
-                            color: Qt.rgba(1, 1, 1, monitorHover.hovered ? 0.12 : 0.06)
-                        }
-
-                        GradientStop {
-                            position: 1
-                            color: "transparent"
-                        }
-
-                    }
-
-                }
+                scale: monitorMouse.pressed ? 0.975 : (monitorHover.hovered ? 1.01 : 1)
 
                 Row {
                     anchors.centerIn: parent
@@ -1118,7 +811,7 @@ Item {
                         text: Icons.useMaterialSymbols ? "terminal" : "󰆍"
                         font.family: Icons.effectiveFont(text)
                         font.pixelSize: 13
-                        color: monitorHover.hovered ? Theme.accent : Theme.glassSubtext
+                        color: monitorHover.hovered ? "#ffffff" : Theme.glassSubtext
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1127,7 +820,7 @@ Item {
                         font.family: Fonts.uiFont
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: monitorHover.hovered ? Theme.bright_foreground : Theme.glassLabel
+                        color: monitorHover.hovered ? "#ffffff" : Theme.glassLabel
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1135,7 +828,7 @@ Item {
                         text: Icons.useMaterialSymbols ? "chevron_right" : "→"
                         font.family: Icons.effectiveFont(text)
                         font.pixelSize: 10
-                        color: monitorHover.hovered ? Theme.accent : Theme.glassSubtext
+                        color: monitorHover.hovered ? "#ffffff" : Theme.glassSubtext
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1194,13 +887,6 @@ Item {
 
                 }
 
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: 150
-                    }
-
-                }
-
             }
 
         }
@@ -1216,13 +902,12 @@ Item {
 
         signal clicked()
 
-        height: 30
-        radius: 8
-        color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.24) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.065))
-        border.width: 1
-        border.color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.62) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.12))
+        height: 36
+        radius: 10
+        color: qchip.isActive ? Qt.rgba(1, 1, 1, 0.92) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
+        border.width: 0
         antialiasing: true
-        scale: qchipMouse.pressed ? 0.965 : (qchipHover.hovered ? 1.02 : 1)
+        scale: qchipMouse.pressed ? 0.965 : (qchipHover.hovered ? 1.015 : 1)
 
         Row {
             anchors.centerIn: parent
@@ -1231,8 +916,8 @@ Item {
             Text {
                 text: qchip.icon
                 font.family: Icons.effectiveFont(text)
-                font.pixelSize: 12
-                color: qchip.isActive ? Theme.accent : Theme.glassSubtext
+                font.pixelSize: 13
+                color: qchip.isActive ? "#000000" : Theme.glassSubtext
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -1241,7 +926,7 @@ Item {
                 font.family: Fonts.uiFont
                 font.pixelSize: 10
                 font.weight: qchip.isActive ? Font.DemiBold : Font.Medium
-                color: qchip.isActive ? Theme.bright_foreground : Theme.glassLabel
+                color: qchip.isActive ? "#000000" : Theme.glassLabel
                 anchors.verticalCenter: parent.verticalCenter
             }
 

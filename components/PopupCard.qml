@@ -101,12 +101,16 @@ PanelWindow {
     onOpenChanged: {
         Appearance.lastBarPopupAt = Date.now();
         if (root.open) {
+            Appearance.activeBarPopup = root;
             hoverCloseTimer.stop();
             root.suppressHoverReopen = false;
             Appearance.closeOtherBarPopups(root);
             closeAnim.stop();
             openAnim.restart();
         } else {
+            if (Appearance.activeBarPopup === root)
+                Appearance.activeBarPopup = null;
+
             openAnim.stop();
             closeAnim.restart();
         }

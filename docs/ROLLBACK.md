@@ -961,6 +961,27 @@ git revert --no-edit HEAD
 pkill -x qs; qs -d &
 ```
 
+---
+
+## 2026-12-19 — Time-Only Expanding Notch, Minimal Control Center & PowerMenu Polish (`3648e9e..HEAD`)
+
+### Summary of Changes
+1. **Hover-Expanding Time-Only Notch (`bar/Bar.qml`, `widgets/ClockWidget.qml`, `theme/Appearance.qml`, `components/PopupCard.qml`, `widgets/MediaIslandPopup.qml`)**:
+   - Added `Appearance.activeBarPopup` tracking so the `compact` notch collapses cleanly to a `100×30` black notch displaying only `HH:mm` when idle, smoothly expands (`220ms OutQuint`) to reveal all bar widgets on hover or while any popup is open, and collapses back after a `380ms` leave grace timer.
+2. **Aesthetic Control Center Redesign (`widgets/ControlCenterWidget.qml`)**:
+   - Replaced the colored bordered boxes, `SAVER` badge, orange `Peak` pill, and teal toggle frames with a minimal obsidian layout: clean `System` + uptime header, borderless frosted `Saver | Balanced | Turbo` `TapGlide` switcher, hairline-divided 3-column `CPU | RAM | TEMP` strip with `2px` white meters, borderless white sparkline, quiet single-line `Peak` readout, macOS-style solid-white active 2×2 quick toggles, and borderless `Activity Monitor ›` row.
+3. **PowerMenu Overlay Polish (`powermenu/PowerMenu.qml`)**:
+   - Replaced the loud accent-filled tab pill, heavy track border, accent wallpaper border, and accent scrollbars with a borderless recessed tab track, frosted white active tab indicator, subtle `1.5px` white border on selected wallpaper cards, hover-only wallpaper title scrim, and monochrome scrollbars.
+
+### Rollback Commands
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```
+
+
 
 
 

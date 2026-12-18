@@ -203,11 +203,15 @@ PanelWindow {
     onOpenChanged: {
         Appearance.lastBarPopupAt = Date.now();
         if (root.open) {
+            Appearance.activeBarPopup = root;
             Appearance.closeOtherBarPopups(root);
             closeAnim.stop();
             openAnim.restart();
             grabDelayTimer.restart();
         } else {
+            if (Appearance.activeBarPopup === root)
+                Appearance.activeBarPopup = null;
+
             grabDelayTimer.stop();
             focusGrab.active = false;
             openAnim.stop();

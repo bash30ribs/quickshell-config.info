@@ -9,6 +9,7 @@ Item {
     id: root
 
     property PowerService powerService: null
+    property bool timeOnly: false
     property date today: new Date()
     property date now: new Date()
     readonly property string todayKey: Model.keyForDate(today)
@@ -87,10 +88,10 @@ Item {
 
         visible: !Appearance.barIsVertical
         icon: ""
-        text: root.formatDayTime(root.now)
+        text: root.timeOnly ? root.formatTime(root.now) : root.formatDayTime(root.now)
         active: clockPopup.open
         customPadding: 2
-        fixedWidth: Fonts.scale(112)
+        fixedWidth: root.timeOnly ? Fonts.scale(48) : Fonts.scale(112)
         customColor: Qt.rgba(1, 1, 1, 0.9)
         textSize: Fonts.sizeRegular
         onClicked: {
