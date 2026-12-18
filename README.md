@@ -8,172 +8,132 @@
 
 **QDeck** is a modern, high-fidelity desktop shell engineered to bring the optical sophistication and tactile physics of **Apple visionOS and macOS Liquid Glass** to modern Linux Wayland environments.
 
-Built natively on top of the **QuickShell** engine and deeply integrated with the **Hyprland** Wayland compositor, QDeck replaces traditional flat panels and widgets with true translucent optical glass surfaces, real-time spring dynamics, and an intelligent wallpaper color-harmony engine that works seamlessly across all themes.
+Built natively on top of the **QuickShell** runtime root (`shell.qml`) and integrated directly with the **Hyprland** Wayland compositor, QDeck replaces flat panels with translucent optical surfaces, purposeful motion physics, GPU compositor shader synchronization, and an album/wallpaper color-harmony engine.
 
 ---
 
 ## 🌟 Key Architecture & Pillars
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        QUICKSHELL RUNTIME ROOT                         │
-│                              (shell.qml)                               │
-└────┬──────────────┬──────────────┬─────────────┬─────────────┬─────────┘
-     │              │              │             │             │
-┌────▼────┐    ┌────▼────┐    ┌────▼────┐   ┌────▼────┐   ┌────▼────┐
-│   BAR   │    │   OSD   │    │LAUNCHER │   │ POWER   │   │ AUDIT   │
-│ (4 Modes)    │ (Short- │    │ (4-Mode │   │ & THEME │   │ PROTOCOL│
-│         │    │  cuts)  │    │ Search) │   │  MENU   │   │(Daemon) │
-└────┬────┘    └────┬────┘    └────┬────┘   └────┬────┘   └────┬────┘
-     │              │              │             │             │
-┌────▼──────────────▼──────────────▼─────────────▼─────────────▼─────────┐
-│            CENTRAL MORNYE LIQUID GLASS DESIGN SYSTEM                   │
-│        (GlassPanel · Theme · Appearance · Fonts · Icons · Effects)     │
-└────┬─────────────────────────────┬───────────────────────────┬─────────┘
-     │                             │                           │
-┌────▼──────────────┐   ┌──────────▼──────────────┐   ┌────────▼─────────┐
-│ HYPRLAND LAYERS   │   │  LINUX SYSTEM BACKENDS  │   │ DYNAMIC HARMONY  │
-│ Dual-Kawase Blur  │   │ PipeWire · BlueZ · D-Bus│   │ Wallpaper Palette│
-│ Layershell V1     │   │ Sysfs · NetworkManager  │   │ Luminance Engine │
-└───────────────────┘   └─────────────────────────┘   └──────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│                              QUICKSHELL RUNTIME ROOT                             │
+│                                    (shell.qml)                                   │
+└──┬──────────┬──────────┬───────────┬────────────┬──────────┬───────────┬─────────┘
+   │          │          │           │            │          │           │
+┌──▼──┐   ┌───▼───┐  ┌───▼───┐   ┌───▼────┐   ┌───▼────┐  ┌──▼───┐   ┌───▼─────┐
+│ BAR │   │  OSD  │  │LAUNCH │   │ POWER  │   │CLIPBAR │  │ SNIP │   │ NOTIFS  │
+│(4x4)│   │(+BT)  │  │(4-Mode)   │& THEME │   │(3-Stage│  │(HUD) │   │ + AUDIT │
+└──┬──┘   └───┬───┘  └───┬───┘   └───┬────┘   └───┬────┘  └──┬───┘   └───┬─────┘
+   │          │          │           │            │          │           │
+┌──▼──────────▼──────────▼───────────▼────────────▼──────────▼───────────▼─────────┐
+│                    CENTRAL MORNYE LIQUID GLASS DESIGN SYSTEM                     │
+│  (GlassPanel · PopupCard · TapGlide · MagneticField · HoldConfirm · Theme/Icons) │
+└──┬───────────────────────────────────┬─────────────────────────────────┬─────────┘
+   │                                   │                                 │
+┌──▼──────────────────┐   ┌────────────▼───────────────┐   ┌─────────────▼─────────┐
+│   HYPRLAND & GPU    │   │    LINUX SYSTEM BACKENDS   │   │   DYNAMIC HARMONY     │
+│ HyprGlass Shaders   │   │ PipeWire · BlueZ · UPower  │   │ Wallpaper + Album Art │
+│ Dual-Kawase · Layer │   │ sysfs · NM · logind · D-Bus│   │ Autocorrelation Sync  │
+└─────────────────────┘   └────────────────────────────┘   └───────────────────────┘
 ```
 
-### 1. Mornye Liquid Glass Material System
-- **Authentic Compositor Dual-Kawase Blur**: Instead of simulated blur or flat opaque backgrounds, surfaces request native compositor dual-kawase GPU blur through Wayland layer shell rules (`namespace = "^quickshell-.*"`).
-- **Physical Optical Tokens**: Every surface supports fine-tuned optical properties:
-  - `glassClarity: 0.75` — Translucent body allowing blurred background windows and wallpapers to glow through.
-  - `glassRimIllumination: 0.50` — Subtle 1px specular illuminated perimeter rim definition.
-  - `glassSpecularIntensity: 0.75` — Apple Control Center directional top diffuse sheen.
-  - `glassRefractionStrength: 0.85` — Edge chromatic refraction and optical depth.
-- **Three Material Tiers**:
-  - `liquid`: Full specular crest, top diffuse sheen, translucent body, and illuminated rim.
-  - `frosted`: Pure diffused translucent gradient over compositor blur.
-  - `flat`: Ultra-low-overhead solid surface for battery preservation.
-- **Harmonic Spring Physics**: Interactive buttons and pills replicate real-world physical spring dynamics ($m=1.0, k=420.0, c=24.0$) with subtle hover elevation (`1.025`), compression on press (`0.965`), and damped harmonic release.
+### 1. Mornye Liquid Glass & HyprGlass Integration
+- **Hardware-Accelerated GPU Shaders (`HyprGlass`)**: Pairs with Hyprland's `hyprglass` plugin (`modules/hyprglass.lua` + `qdeck glass` / `theme` IPC sync) for crystal-clear refraction, rim chamfering, Fresnel reflections, focus edge glow, and live contour masking across QuickShell layers.
+- **Native Dual-Kawase Blur Fallback**: Layers request Wayland blur rules (`namespace = "^quickshell-.*"`) via Hyprland LayerShell V1.
+- **Optical Tokens (`theme/Appearance.qml`)**: Centralized optical calibration (`glassClarity: 0.82`, `glassRimIllumination: 0.65`, `glassSpecularIntensity: 0.85`, `glassRefractionStrength: 0.85`, `glassInnerBevel: 0.55`, `glassChromaticDispersion: 0.6`) with calibrated `liquid`, `frosted`, `clear`, and `flat` surface tiers plus spring presets ($m=1, k=420, c=24$).
+
+### 2. Universal Dynamic Wallpaper & Album Harmony
+- **Color Palette Extraction (`src/qdeck-wallpaper-palette.py`)**: Extracts high-clarity accents from both desktop wallpapers and live MPRIS album artwork using weighted HSV scoring while filtering muddy tones.
+- **Luminance Adaptivity**: Adjusts glass contrast and border illumination automatically across bright or dark wallpapers (`Theme.qml`, `themes/colors.toml`, and `wallpaper-palette.json`).
+
+### 3. Modular Bar Geometry (4 Modes × 4 Edges, Zero-Resize Lock)
+The status bar (`bar/Bar.qml`) supports **4 layout modes** (`floating`, `islands`, `wide`, `compact`) and **4 docked screen edges** (`top`, `bottom`, `left`, `right`):
+- **Locked Compact Geometry (`lockedCompactWidth`)**: In `compact` mode, outer bar width stays completely constant across Wi-Fi/Bluetooth/Audio/Power toggles and media playback changes—preventing the bar from resizing or shifting neighboring icons.
+- **Fixed-Width Controls & Dead-Centered Clock**:
+  - `ClockWidget` stays dead-centered horizontally on all horizontal bar modes (`tabular` numerals `tnum`).
+  - `BluetoothWidget` and `NetworkWidget` render clean `Appearance.barButtonHeight` icon controls with state colors and corner status dots rather than jittery text badges.
+  - `AudioWidget`, `BatteryWidget`, `MonitorWidget`, and `ControlCenterWidget` lock constant scaled horizontal widths (`62`, `52`, `26`, `92`, and `128` px for clock at default font scale) grouped cleanly with subtle `1px × 12px` hairline dividers.
+  - Borderless hover/active glass wash (`0.06` / `0.10` alpha) on `BarButton` eliminates distracting box borders while maintaining crisp feedback.
+- **Real-Time Audio Rim Shimmer**: When audio playback is active outside `islands` mode, a subtle accent-tinted gradient shimmer (`barAudioRim`) pulses softly along the inner bar edge from live `AudioSyncService` FFT/bass energy.
 
 ---
 
-### 2. Universal Dynamic Wallpaper Harmony
-- **Intelligent Color Engine (`qdeck-wallpaper-palette.py`)**: Quantizes thumbnail samples of the active wallpaper using weighted HSV perceptual scoring ($V \ge 0.88, S \ge 0.58$), extracting vibrant accents while strictly eliminating muddy browns.
-- **Luminance Adaptivity**: Analyzes top-edge wallpaper luminance. When running over light skies or bright wallpapers, it dynamically adapts glass opacity and reinforces optical rim contrast, ensuring 100% legibility with zero text blindness.
-- **Zero-Latency State Synchronization**: Color tokens are written atomically to `~/.local/state/qdeck/wallpaper-palette.json` and consumed via native QuickShell `FileView` watchers, providing instantaneous palette updates across all themes (Gruvbox, Everforest, Tokyo-Night, Nord, Catppuccin).
+## 🎯 Purposeful Motion & Micro-Interactions (`components/`)
 
----
+Reusable motion primitives applied selectively only where interactive UX genuinely benefits:
 
-### 3. Modular Geometry Modes
-The status bar supports 4 instant layout modes toggled via IPC or config:
-- **`floating`** *(Default)*: Full-width floating bar with rounded bottom corners and outer margins.
-- **`islands`**: Three discrete floating glass capsules separating Workspaces & Media, Center Date/Clock, and Hardware Controls.
-- **`wide`**: Centered 72% monitor width surface with high screen efficiency.
-- **`compact`**: Snug, centered status pill dynamically conforming to active content width.
+| Interaction | Component(s) | Applied Where |
+|---|---|---|
+| **Squash Toggle** | `ToggleSwitch.qml` + `TapGlide.qml` | Mute, Wi-Fi, and Bluetooth switches stretch horizontally mid-slide and compress subtly (`height - stretch * 0.25`) before settling round. |
+| **Tap Pill Glide** | `TapGlide.qml`, `GlassSelectionPill.qml` | `ControlCenterWidget` power profile switcher (`Saver \| Balanced \| Turbo`), `PowerMenu` header tabs (`Session \| Themes \| Wallpapers`), and `ClipboardDrawer` stage tabs (`Screenshots \| Text \| Files`) lead with the front edge (`120` ms `OutCubic`) and glide the trailing edge in (`245` ms `OutQuart`). |
+| **Origin-Aware Menus** | `Appearance.computeBarPopupOrigin()`, `PopupCard.qml`, `MediaIslandPopup.qml` | Every bar popup and the media island scale (`0.90 -> 1.0`) directly out of the exact bar widget coordinate clicked/hovered instead of a generic top/bottom center. |
+| **Magnetic Action Tiles** | `MagneticField.qml` | Large action targets (`PowerMenu` 64×64 Session tiles, `PowerConfirmDialog` Confirm/Cancel buttons, `ControlCenterWidget` `Activity Monitor` pill) lean gently toward the cursor with deeper inner-label parallax. |
+| **Velocity Tilt** | `VelocityDragBubble.qml` | Audio sliders (Output, Input, App Streams), Display Brightness slider, and the `MediaIslandPopup` scrub handle display floating percentage/timestamp pills that swing proportionally with drag velocity (`dx / dt`) and settle smoothly back to `0°` on pause/release. |
+| **Hold to Confirm** | `HoldConfirmButton.qml` | Destructive actions—Wi-Fi `Forget`, Bluetooth `Forget`, and Clipboard `Clear unpinned`—fill smoothly while held (`650`–`720` ms) and drain back on early release to prevent accidental deletion. |
+| **Button to Progress** | `ProgressPillButton.qml` | Network (`Connect` / `Join`) and Bluetooth (`Connect` / `Pair`) buttons morph into animated progress tracks while busy and return smoothly when finished or timed out. |
+| **Skeleton Handoff** | `SkeletonShimmerRow.qml` | Empty Wi-Fi (`OTHER NETWORKS`) and Bluetooth (`AVAILABLE DEVICES`) scan lists display 3 shimmering skeleton rows that crossfade seamlessly into real results on arrival. |
+| **Search Expand** | `ClipboardDrawer.qml` (`searchExpandCapsule`) | Stage 2 & 3 search starts as a `28×28` circular icon button that unrolls smoothly across the header (`28 -> full width`) while sliding the magnifying glass aside. |
+| **Liquid Heart Favorites** | `LiquidHeartButton.qml` + `ClipboardService.qml` | Vector `Canvas` heart toggle on clipboard files, text notes, and screenshots fills from bottom to top (`420` ms), sloshes a clipped sine wave meniscus (`740` ms), bounces, and syncs persistently across pinned re-sorts via `togglePin`. |
 
 ---
 
 ## 🧩 Complete Desktop Shell Suite
 
-### 📊 Status Modules & Popups
-- **⚡ Minimalist Performance Mode & Governor Controller**:
-  - **What It Is**: An ultra-compact (260px) Mornye Liquid Glass power management and real-time hardware telemetry dashboard.
-  - **Why We Built It**: Traditional system monitors consume excessive screen space with bulky ASCII graphs or heavy dialogs. Power users need instantaneous, distraction-free governor management and rapid answers to why their machine is working hard without launching a heavy GUI or terminal.
-  - **How It Helps You**:
-    - **Zero-Menu Bar Controls**: Right-click the bar icon to toggle Turbo boost instantly with an animated OSD toast; scroll your mouse wheel or swipe the icon to cycle `Saver` $\rightarrow$ `Balanced` $\rightarrow$ `Turbo` on the fly.
-    - **One-Tap Governor Switcher**: Fluid segmented pill switcher (`[ 🌱 Saver ]`, `[ ⚖️ Bal ]`, `[ ⚡ Turbo ]`) backed natively by `powerprofilesctl`.
-    - **Slim Telemetry Tracks**: High-contrast, 4px progress tracks for CPU Load, Memory (used / total GB), and Core Temperature with dynamic color alerting (Green $\rightarrow$ Amber $\rightarrow$ Red).
-    - **🔥 Real-Time Top Task Detection**: Live background monitoring dynamically detects the single highest CPU-consuming task (e.g. `Top Task: chrome · 14%`), providing immediate diagnostic clarity.
-    - **Integrated System Monitor Shortcut**: A discreet `[ 󰆍 System Monitor (btop) ]` quick action to launch a terminal monitor whenever deep inspection is required.
-- **🔋 Battery**: Real-time capacity indicator with persistent percentage readout, charging wattage, health percentage, cycle counts, and an interactive power profile selector.
-- **🔊 PipeWire Audio Mixer**: Master volume slider, mute toggle, default sink/source selector, and individual per-application audio stream controls.
-- **🌐 Network & Wi-Fi**: Instant DNS provider selector (`DHCP`, `Cloudflare`, `Google`), live Wi-Fi network scanner with inline password entry, and Wi-Fi QR code generator.
-- **📶 Bluetooth Manager**: Device discovery, pairing, connection toggling, and battery level telemetry.
-- **📅 Clock & Calendar**: Clean hero time display, year progress rail with percentage, active date pill, ISO week numbering, and smooth multi-month scrolling.
-- **🗂️ Workspaces**: Sleek capsule indicator with occupied dot states, active pill expansion, and mouse-wheel switching.
-- **🎵 Media Pill**: Compact status bar playback indicator with animated equalizer bars and full media popup.
+### 📊 Status Modules & Hover-Reveal Popups
+Every bar status item supports click toggling and smooth `1.3s` hover popups (`PopupCard.qml`):
+- **⚡ Control Center (`ControlCenterWidget.qml`)**:
+  - **One-Tap Governor & Hardware Telemetry**: `TapGlide` switcher across `powerprofilesctl` (`Saver`, `Balanced`, `Turbo`), live CPU usage, RAM GB bar, core temperature bar, real-time CPU sparkline history (`Samples`), and highest CPU `Top Task` readout.
+  - **2×2 Quick Controls**: Persistent **Alerts / DND** (`notifications.json`), compositor **Blur** toggle, **Keep Awake** idle inhibitor (`PowerService` + Hyprland `IdleInhibitor` + amber corner indicator dot on bar), and **Snip Screen** launcher (`snipping` IPC).
+  - **Quick Bar Controls**: Right-click bar item for instant Turbo toggle; scroll wheel to cycle profiles; launch terminal `btop` via `Activity Monitor`.
+- **🎵 Now Playing & Media Island (`NowBarPill.qml` & `MediaIslandPopup.qml`)**:
+  - Borderless song-title-only pill (`NowBarPill`) shown only while music plays or during pause grace/open island, clamped smoothly (`maxAllowedWidth`) so it never pushes the centered clock.
+  - **Inside-Glyph Lyric Progress Sweep (`LyricProgressText.qml`)**: Progressively sweeps active theme + extracted album poster colors strictly inside song title glyph outlines on both the bar pill and expanded popup.
+  - **Smooth Hover Island (`MediaIslandPopup`)**: Hover reveal (`1.3s` hold-open grace) with rounded artwork thumbnail, source app badge, dynamic album accent tint, velocity-tilted progress scrubber, and borderless transport controls (`Prev`, `Play/Pause`, `Next`).
+  - **Real-Time PipeWire Beat Sync (`qdeck-audio-sync.c`, `AudioSyncService.qml`, `KittyWaveOverlay.qml`)**: Lock-free autocorrelation BPM & bass/beat tracking with GPU curve ribbons behind translucent terminal windows.
+- **🔋 Battery (`BatteryWidget.qml`)**: Fixed-width percentage & charging bolt readout backed by UPower + `qdeck-battery-info`, plus charge cycle count, health percentage, wattage, and quick profile toggle.
+- **🔊 PipeWire Audio Mixer (`AudioWidget.qml`)**: Output/Input sliders with `VelocityDragBubble`, `Squash` master mute switch, default sink/source pickers, and per-app stream volume sliders.
+- **🌐 Network & Wi-Fi (`NetworkWidget.qml`)**: Live RX/TX throughput rates, gateway & internet ping, DNS segmented switcher (`DHCP`, `Cloudflare`, `Google`), known & available Wi-Fi lists with `SkeletonShimmerRow` scanning handoff, `ProgressPillButton` connection morphing, `HoldConfirmButton` `Forget`, inline password entry, and live Wi-Fi QR code sharing (`qdeck-network-qr`). Optimized `NetworkService.qml` escapes `nmcli -t` colons (`splitNmcliFields`) and disables idle polling when disconnected (relying on `nmcli monitor`).
+- **📶 Bluetooth (`BluetoothWidget.qml`) + `BluetoothOsd.qml`**: Native BlueZ adapter discovery (`SkeletonShimmerRow`), pairing/connecting `ProgressPillButton`, `HoldConfirmButton` device forget, battery reporting, and event-driven `BluetoothOsd` connect/disconnect notifications with `1200ms` BlueZ handshake debounce.
+- **🖥️ Monitor & Display (`MonitorWidget.qml`)**: Velocity-tilted brightness slider (`0`–`100%`), stepped global UI text size slider (`text-size` persistence), and monitor refresh rate selector.
+- **📅 Clock & Calendar (`ClockWidget.qml`)**: Fixed-width day + tabular time display, year progress gauge & percentage, active date pill, ISO week numbers, and multi-month navigation.
+- **🗂️ Workspaces (`WorkspacesWidget.qml`)**: Dynamic Hyprland workspace capsules with occupied states and mouse-wheel workspace switching.
 
----
+### ⚡ Transparent Shortcut OSD (`Osd.qml` & `OsdService.qml`)
+- Translucent squircle glass OSD for Output/Input Volume (`raise`, `lower`, `mute-toggle`, fine steps), Backlight Brightness (`raise`, `lower`, `toggle-display`, `cycle`), Caps/Num Lock & Touchpad toasts (`qdeck-lockstate-monitor.c`), Keep Awake, and Refresh Rate confirmations.
 
-### ⚡ Transparent Shortcut OSD Engine
-Volume, brightness, caps lock, and refresh rate adjustments display through a dedicated translucent liquid glass OSD engineered for zero visual distortion:
-- **Pill Squircle Geometry & Specular Sheen Clipping**: Implements adaptive corner geometry (`isPill: effectiveTopLeftRadius >= height * 0.42`) with `clip: true` on the master glass surface. Automatically suppresses flat horizontal specular sheens on pill structures to eliminate corner protrusions, rendering a 100% mathematically continuous perimeter rim.
-- **Authentic Liquid Glass Translucency**: Calibrated multi-stop lens gradient (`0.18` / `0.22` / `0.28` alpha density) allowing Hyprland dual-kawase compositor blur to shine through vibrantly without muddy brown opaque backings.
-- **High-Contrast Optical Typography**: Crisp sub-pixel anti-aliased Inter typography with calibrated weights and optical letter spacing, ensuring razor-sharp legibility over both dark wallpapers and luminous glass surfaces without artificial drop-shadow distortion.
-- **Volume & Mute OSD**: Real-time percentage track and volume level glyphs with mute state alerts.
-- **Brightness OSD**: Smooth hardware backlight adjustment bar with fine-step tuning.
-- **Lock-State Toasts**: Zero-latency status toasts for Caps Lock, Num Lock, and Touchpad states powered by the native `qdeck-lockstate-monitor` daemon (0.0% CPU overhead).
-- **Display Refresh Rate**: Instant on-screen confirmation when toggling display frequencies.
+### 📸 Custom Liquid Glass Snipping Overlay & Direct Print Screen (`snipping/`)
+- **Direct Full-Screen Capture (`Print`)**: Saves and copies full screen capture immediately via `qdeck screenshot output`.
+- **Interactive Windows-Style Snipping HUD (`Super + Shift + S` / `qs ipc call snipping toggle`)**:
+  - Backed by `SnippingOverlay.qml` + `src/qdeck-snip.py`.
+  - Supports **Rectangle**, **Window**, and **Fullscreen** capture modes, timed capture delay, optional cursor inclusion, backdrop freezing, and post-capture workflow actions (**Save & Copy**, **Copy**, **Annotate** in `swappy`, or **OCR** text extraction).
 
----
+### 📋 3-Stage Workspace Shelf & Clipboard Drawer (`clipboard/`)
+Glide down on the top bar with two fingers (`scrollGestureEnabled` / touch drag) or press `Super + V` (`qs ipc call clipboard toggle`):
+- **Stage 1 (`Screenshots`)**: Horizontal carousel (`ClipboardImageCard`) with Lanczos thumbnails, Swappy edit brush, Wayland `text/uri-list` drag-and-drop, and `LiquidHeartButton` favorite pinning.
+- **Stage 2 (`Text`)**: Inline `+ Add Note` composer, URL/Code/Color-swatch classification, one-click paste, copy, and `LiquidHeartButton` pinning (`ClipboardTextRow`).
+- **Stage 3 (`Files`)**: File storage picker (`+ Add File`), open/reveal-in-Nautilus controls, drag-and-drop, and `LiquidHeartButton` pinning (`ClipboardFileRow`).
+- **Shared Controls**: `TapGlide` segmented stage tabs, unrolling **Search Expand** (`Stage 2 & 3`), `HoldConfirmButton` **Clear unpinned** safeguard, progressive upward step-back, 3-finger instant dismissal (`closeAtOnce`), and off-screen `filteredItems()` evaluation gated strictly to active visibility & stage.
 
-### 📋 3-Stage Gesture Shelf & Drag-and-Drop Drawer (ClipBar)
-Move your pointer to the top bar and glide two fingers downward (trackpad natural scroll or 2-finger touch drag) to drop a spring-animated liquid glass workspace shelf:
-- **What It Is**: A multi-stage pull-down workspace shelf integrating screenshot captures, clipboard text history, and local file staging into one fluid surface.
-- **Why We Built It**: Modern creative and coding workflows require constant juggling between taking screenshots, copying code snippets, and dragging files between apps. Opening separate file managers or clipboard utilities interrupts cognitive flow.
-- **How It Helps You**:
-  - **3-Stage Unified Organization**: Seamlessly switch between dedicated stages:
-    - `Screenshots`: Captures from `~/Pictures/Screenshots` and clipboard images with Lanczos thumbnails.
-    - `Text`: Clipboard text history, URLs, and code snippets with click-to-paste into focused windows.
-    - `Files`: Dedicated file staging shelf for rapid drag-and-drop.
-  - **Progressive Upward Gesture Navigation**: Swiping upward on `Files` moves back to `Text`, then to `Screenshots`, then smoothly dismisses the drawer.
-  - **3-Finger Quick Dismiss**: An outward 3-finger upward swipe dismisses the drawer immediately from any active stage (`closeAtOnce`).
-  - **Wayland Drag-and-Drop**: Drag any file or screenshot past `8px` to initiate native Wayland `text/uri-list` drag-and-drop into chat apps, browsers, or code editors.
-  - **Self-Healing Storage**: Automatically prunes deleted screenshot records and gracefully falls back to placeholder cards so the UI never crashes or shows broken images.
+### 🖐️ Continuous Touchpad Gestures (`~/.config/hypr/modules/gesture.lua`)
+Engineered with per-stroke activation deadzones, orthogonal axis dominance ratios (`step_axis_state`), and Hyprland compositor swipe locking (`workspace_swipe_direction_lock = true`, threshold `12`, cancel ratio `0.4`) so adjacent gestures never collide:
+- **3-Finger Horizontal**: Hyprland `workspace` switching across virtual desktops.
+- **3-Finger Vertical (Up)**: Instant ClipBar drawer dismissal (`closeAtOnce`, `arm_deadzone = 6`, `axis_ratio = 1.3`).
+- **4-Finger Vertical**: Smooth PipeWire output volume (`arm_deadzone = 5`, `axis_ratio = 1.25`, `VOLUME_THRESHOLD = 9`).
+- **4-Finger Horizontal**: Display backlight brightness (`arm_deadzone = 9`, `axis_ratio = 1.45`, `BRIGHTNESS_THRESHOLD = 6`, `2%` steps) guarded against accidental misfires during workspace or volume strokes.
 
----
+### ⚙️ Unified Power, Session Chords, Theme & Wallpaper Switcher (`powermenu/`)
+Bottom glass modal (`PowerMenu.qml`) with `TapGlide` tab pill switching across:
+- **Session Actions**: `Lock`, `Log Out`, `Restart`, `Power Off` with `MagneticField` hover parallax, modal confirmation dialog (`PowerConfirmDialog.qml`), and instant two-key chords (`lk`, `lo`, `rt`, `po`).
+- **Theme Switcher**: Live color scheme gallery switching system themes & palettes (`ThemeSwitcherService.qml`).
+- **Wallpaper Switcher (`awww`)**: Pre-cached 16:9 wallpaper gallery (`WallpaperSwitcherService.qml`, `qdeck-wallpaper`, `qdeck-wallpaper-thumbs.py`) with smooth circular bloom transitions.
 
-### 📸 Executive Floating Screenshot HUD
-- **What It Is**: A refined floating preview HUD that presents new screenshot captures with clean liquid glass fidelity, direct click-to-open interaction, and instant swappy annotation.
-- **Why We Built It**: Standard notification toasts are flat, generic, and easily dismissed, while heavy utility windows interrupt workflow. A clean floating thumbnail provides immediate visual confirmation without intrusive clutter.
-- **How It Helps You**:
-  - **Unobstructed Hero Preview**: Clean, borderless preview thumbnail with 10px squircle radius and subtle specular border illumination.
-  - **Direct Spatial Interaction**: Click directly on the image to open in your default viewer, middle-click or click the header brush icon to launch `swappy` annotation, and right-click to dismiss.
-  - **Zero UI Clutter**: Eliminates temporary filenames, badges, and clunky button rows for a minimalist, professional desktop experience.
+### 🚀 Spotlight-Style Application Launcher (`launcher/`)
+Unified modal launcher (`AppLauncher.qml` & `LauncherModel.js`) supporting 4 modes: **Applications**, **Run Command**, **File Search**, and **Active Windows**.
 
----
-
-### 🖐️ Continuous Touchpad Gestures
-- **What It Is**: Deep Wayland continuous touchpad gesture integration powered by Hyprland and QuickShell IPC.
-- **Why We Built It**: Reaching for hardware function keys or memorizing complex modifier keybinds takes hands away from the typing flow. Continuous trackpad swipes provide instantaneous physical control over desktop environment parameters.
-- **How It Helps You**:
-  - **4-Finger Horizontal Brightness Control**: Swipe left-to-right to smoothly raise display brightness, or right-to-left to lower it, with finely calibrated sensitivity (`THRESHOLD = 9`) matched to volume adjustments.
-  - **3-Finger Vertical Drawer Navigation**: Pull down on the top bar to reveal the shelf; swipe up to progress through stages or dismiss at once.
-
----
-
-### 🚀 Spotlight-Style Application Launcher
-A fast, unified modal launcher (`AppLauncher.qml`) featuring 4 modes:
-1. **Applications**: Categorized desktop applications with icons and launch tracking.
-2. **Run Command**: Direct terminal command execution.
-3. **File Search**: Real-time local file discovery.
-4. **Active Windows**: Instant window switcher with workspace jumping.
-
----
-
-### 🛡️ Silent System Activity Audit Protocol (`qdeck-audit`)
-An enterprise-grade, background security protocol tracking application activity across login sessions:
-- **Zero GUI Interruption**: Runs silently as a low-overhead background daemon without auto-launching any popups.
-- **Audit Tracking**: Logs application launches, window title changes, workspace relocations, foreground focus duration, and close timestamps.
-- **Command-Line Interface**:
-  ```bash
-  qdeck report        # View comprehensive session audit report
-  qdeck report --last # View previous session audit report
-  qdeck audit status  # Inspect daemon health and log paths
-  qdeck audit log     # View raw structured activity log
-  ```
-
----
-
-### 🔒 Polkit Authentication Agent
-Native Wayland polkit agent rendered as a centered liquid glass dialog, featuring masked password inputs, error shake animations, and PAM cancellation support.
-
----
-
-### ⚙️ Unified Power & Theme Switcher
-Bottom modal dashboard combining:
-- **Power Session Actions**: Shutdown, Reboot, Suspend, Lock, and Logout with confirmation overlays.
-- **Theme Switcher**: Instant switching between system color schemes with live wallpaper updates.
-- **Wallpaper Switcher & Transition Bloom**: Grid carousel of available wallpapers featuring:
-  - **Circular Bloom Reveal**: Smooth radial shader transition eliminating abrupt cuts on wallpaper change.
-  - **Surface Cache Optimization**: Pre-cached background surfaces eliminating grey-tint loading flicker.
-  - **Clean Immersive Gallery**: Streamlined wallpaper cards without distracting badge overlays.
+### 🔒 Polkit Agent, Desktop Notifications & Silent Audit Daemon
+- **Polkit Authentication Agent (`polkit/`)**: Centered translucent dialog with masked password entry, error feedback, and PAM session cancellation.
+- **Desktop Notifications (`notifications/`)**: Executive floating screenshot preview HUD with direct click/Swappy actions, liquid glass notification cards, `notifications.json` history, and DND state.
+- **Silent System Audit (`src/qdeck-audit-daemon.py`)**: Background Hyprland socket tracker logging window focus, launches, titles, and durations with `0.0%` GUI interruption (`qdeck report`, `qdeck report --last`, `qdeck audit status`, `qdeck audit log`).
 
 ---
 
@@ -182,58 +142,46 @@ Bottom modal dashboard combining:
 Control any part of the shell programmatically using `qs ipc`:
 
 ```bash
-# ── Bar Popups & Layout ───────────────────────────────────────────────────────
-qs ipc call barpopups toggle clock      # Toggle calendar popup
-qs ipc call barpopups toggle audio      # Toggle audio mixer popup
-qs ipc call barpopups toggle network    # Toggle network popup
-qs ipc call barpopups toggle bluetooth  # Toggle bluetooth popup
-qs ipc call barpopups toggle battery    # Toggle battery popup
-qs ipc call barpopups toggle monitor    # Toggle display popup
-qs ipc call barpopups toggleControlCenter # Toggle minimalist performance card
-qs ipc call bar toggle perf              # Alternate performance toggle
+# ── Bar Popups, Edge Docking & Layout Modes ──────────────────────────────────
+qs ipc call barpopups toggle clock         # Toggle calendar popup
+qs ipc call barpopups toggle audio         # Toggle audio mixer popup
+qs ipc call barpopups toggle network       # Toggle network popup
+qs ipc call barpopups toggle bluetooth     # Toggle bluetooth popup
+qs ipc call barpopups toggle battery       # Toggle battery popup
+qs ipc call barpopups toggle monitor       # Toggle display popup
+qs ipc call barpopups toggleControlCenter  # Toggle Control Center popup
+qs ipc call barpopups toggle clipboard     # Toggle clipboard drawer
 
-qs ipc call barpopups setMode floating  # Switch to floating bar
-qs ipc call barpopups setMode islands   # Switch to islands bar
-qs ipc call barpopups setMode wide      # Switch to wide bar
-qs ipc call barpopups setMode compact   # Switch to compact bar
-qs ipc call barpopups getMode           # Query active bar mode
+qs ipc call barpopups setMode floating     # Modes: floating | islands | wide | compact
+qs ipc call barpopups nextMode             # Cycle layout modes (+ hidden state)
+qs ipc call barpopups getMode              # Query active mode
+qs ipc call barpopups setEdge top          # Edges: top | bottom | left | right
+qs ipc call barpopups getEdge              # Query docked screen edge
+qs ipc call bar toggle                     # Toggle bar visibility (show | hide | toggle)
 
-# ── Bar Visibility ────────────────────────────────────────────────────────────
-qs ipc call bar toggle                  # Toggle bar visibility
-qs ipc call bar hide                    # Hide bar
-qs ipc call bar show                    # Show bar
+# ── Shortcut OSD & Hardware Toggles ──────────────────────────────────────────
+qs ipc call osd outputVolume raise         # Output volume (+5%, lower, mute-toggle)
+qs ipc call osd brightness raise           # Backlight brightness (+5%, lower, toggle-display, cycle)
+qs ipc call osd trigger "⚡" "Turbo"       # Custom OSD toast notification
+qs ipc call osd refreshRate 60Hz           # Display refresh rate toast
+qs ipc call keepawake toggle               # Toggle idle inhibitor & bar amber indicator
 
-# ── Shortcut OSD ──────────────────────────────────────────────────────────────
-qs ipc call osd outputVolume raise      # Raise volume (+5%)
-qs ipc call osd outputVolume lower      # Lower volume (-5%)
-qs ipc call osd outputVolume mute-toggle# Toggle mute
-qs ipc call osd brightness raise        # Raise brightness (+5%)
-qs ipc call osd brightness lower        # Lower brightness (-5%)
-qs ipc call osd brightness raise-fine   # Fine brightness raise (+2%)
-qs ipc call osd brightness lower-fine   # Fine brightness lower (-2%)
-qs ipc call osd trigger "⚡" "Turbo"    # Display custom OSD toast notification
-qs ipc call osd refreshRate 60Hz        # Display refresh rate confirmation
+# ── Snipping Tool & Clipboard Shelf ──────────────────────────────────────────
+qs ipc call snipping toggle                # Open interactive Windows-style snipping HUD
+qs ipc call snipping mode rect             # Mode: rect | window | full
+qs ipc call clipboard showScreenshots      # Stages: showScreenshots | showText | showFiles
+qs ipc call clipboard closeAtOnce          # Dismiss ClipBar immediately
 
-# ── Multi-Stage Workspace Shelf & Clipboard Drawer ───────────────────────────
-qs ipc call clipboard toggle            # Pull down or dismiss workspace shelf
-qs ipc call clipboard showScreenshots   # Switch directly to Screenshots stage
-qs ipc call clipboard showText          # Switch directly to Text history stage
-qs ipc call clipboard showFiles         # Switch directly to Files shelf stage
-qs ipc call clipboard stepBack          # Progressive outward navigation step
-qs ipc call clipboard closeAtOnce       # Instant 3-finger drawer dismissal
-qs ipc call clipboard refresh           # Sync latest clipboard and screenshot entries
-qs ipc call barpopups toggle clipboard  # Alternate clipboard drawer toggle
-
-# ── Theme & Dynamic Wallpaper ─────────────────────────────────────────────────
-qs ipc call theme reload                # Reload theme colors.toml
-qs ipc call theme reloadWallpaper       # Re-extract active wallpaper palette
-qs ipc call theme setWallpaper "/path"  # Set specific wallpaper and sync palette
-qs ipc call theme getPalette            # Return active palette JSON
-qs ipc call theme toggleBlur            # Toggle compositor blur state
-
-# ── System Activity Audit ─────────────────────────────────────────────────────
-qs ipc call audit report                # Query formatted session audit report
-qs ipc call audit status                # Query daemon running state
+# ── Launcher, Power, Theme, Media & Notifications ────────────────────────────
+qs ipc call launcher toggle                # Toggle Spotlight launcher
+qs ipc call media toggle                   # Toggle expanded Media Island card
+qs ipc call powermenu toggle               # Open Session menu (supports lk/lo/rt/po chords)
+qs ipc call themeswitcher toggle           # Open Theme carousel
+qs ipc call wallpaperswitcher toggle       # Open Wallpaper carousel
+qs ipc call theme toggleHyprglass        # Toggle HyprGlass optical shader integration
+qs ipc call theme toggleBlur               # Toggle dual-kawase compositor blur
+qs ipc call theme reload                   # Reload theme colors & active wallpaper palette
+qs ipc call notifications toggleDnd        # Toggle Do Not Disturb (history | dismissAll | state)
 ```
 
 ---
@@ -242,88 +190,99 @@ qs ipc call audit status                # Query daemon running state
 
 ```
 ~/.config/quickshell/
-├── shell.qml                     # Shell root & service composition
+├── shell.qml                         # Shell root & service composition
+├── AGENTS.md                         # Engineering standards & autonomous verification protocol
 ├── bar/
-│   └── Bar.qml                   # Status bar with 4 layout modes
+│   └── Bar.qml                       # 4-mode, 4-edge status bar with locked compact geometry
 ├── components/
-│   ├── GlassPanel.qml            # Primary Mornye Liquid Glass primitive
-│   ├── BarButton.qml             # Translucent status bar button
-│   ├── GlassButton.qml           # General-purpose glass action button
-│   ├── GlassSelectionPill.qml    # Pill indicator component
-│   ├── PopupCard.qml             # Floating liquid glass popup surface
-│   ├── PowerConfirmDialog.qml    # Modal confirmation dialog
-│   ├── Slider.qml                # Tactile glass slider
-│   └── ToggleSwitch.qml          # Smooth fluid toggle switch
+│   ├── BarButton.qml                 # Fixed/auto bar item with borderless glass hover wash
+│   ├── GhostIconButton.qml           # Circular micro icon button
+│   ├── GlassButton.qml               # General-purpose glass action button
+│   ├── GlassCircularGauge.qml        # Arc gauge indicator
+│   ├── GlassPanel.qml                # Master Mornye Liquid Glass surface primitive
+│   ├── GlassSelectionPill.qml        # TapGlide selection indicator pill
+│   ├── GlassWaveRibbon.qml           # Audio-reactive waveform ribbon
+│   ├── HoldConfirmButton.qml         # Safety fill-and-drain confirmation button
+│   ├── LiquidHeartButton.qml         # Canvas sloshing glass heart favorite toggle
+│   ├── LyricProgressText.qml         # Inside-glyph dual-palette playback color sweep
+│   ├── MagneticField.qml             # Cursor attraction + inner label parallax helper
+│   ├── PopupCard.qml                 # Origin-aware floating popup card & hover grace
+│   ├── PowerConfirmDialog.qml        # Magnetic confirmation modal for destructive session actions
+│   ├── ProgressPillButton.qml        # Morphing button-to-progress-bar control
+│   ├── ShellSurface.qml              # Reusable LayerShell surface wrapper
+│   ├── SkeletonShimmerRow.qml        # Shimmer-unveiling loading placeholder rows
+│   ├── Slider.qml                    # Tactile glass slider
+│   ├── TapGlide.qml                  # Front-leading / trailing-catch-up pill physics engine
+│   ├── ToggleSwitch.qml              # Squash-and-land toggle switch
+│   └── VelocityDragBubble.qml        # Drag velocity tilting readout bubble
 ├── widgets/
-│   ├── BatteryWidget.qml         # Battery telemetry & persistent percentage
-│   ├── ControlCenterWidget.qml   # Minimalist performance mode, governor switcher & top task monitor
-│   ├── MonitorWidget.qml         # Brightness, display scale, refresh rate
-│   ├── AudioWidget.qml           # PipeWire volume & stream mixer
-│   ├── NetworkWidget.qml         # NetworkManager Wi-Fi & DNS manager
-│   ├── BluetoothWidget.qml       # BlueZ Bluetooth device controls
-│   ├── ClockWidget.qml           # Calendar & year progress rail
-│   ├── WorkspacesWidget.qml      # Hyprland workspace switcher capsule
-│   ├── MediaPill.qml             # Media playback pill
-│   └── MediaPopup.qml            # Media controller popup
-├── osd/
-│   ├── Osd.qml                   # Translucent liquid glass shortcut OSD
-│   ├── OsdService.qml            # Volume & brightness rate-limiting service
-│   └── OsdModel.js               # OSD state mapping logic
+│   ├── AudioWidget.qml               # PipeWire mixer + velocity-tilted volume sliders
+│   ├── BatteryWidget.qml             # Fixed-width battery telemetry & UPower diagnostics
+│   ├── BluetoothWidget.qml           # Fixed-width BlueZ bar control, hold-forget, & scan shimmer
+│   ├── ClockWidget.qml               # Dead-centered tabular clock & year-progress calendar
+│   ├── ControlCenterWidget.qml       # TapGlide governor, CPU sparkline, Keep Awake, DND, Snip
+│   ├── KittyWaveOverlay.qml          # Terminal-backed GPU audio visualizer overlay
+│   ├── MediaController.qml           # MPRIS player selector & album palette extractor
+│   ├── MediaIslandPopup.qml          # Origin-aware hover island with scrubbed timestamps
+│   ├── MonitorWidget.qml             # Brightness slider (velocity-tilted) & text size scaler
+│   ├── NetworkWidget.qml             # Network telemetry, QR share, progress connect, & scan shimmer
+│   ├── NowBarPill.qml                # Width-capped borderless now-playing bar title sweep
+│   └── WorkspacesWidget.qml          # Hyprland workspace indicator & wheel switcher
 ├── clipboard/
-│   ├── ClipboardDrawer.qml       # ClipBar: 3-stage pull-down workspace shelf (Screenshots, Text, Files)
-│   ├── ClipboardImageCard.qml    # Clean liquid glass screenshot card with metadata
-│   └── ClipboardTextCard.qml     # Text snippet card with syntax highlighting & click-to-paste
+│   ├── ClipboardDrawer.qml           # 3-stage pull-down shelf with Search Expand & Hold Clear
+│   ├── ClipboardFileRow.qml          # File staging row with LiquidHeart pin & DnD
+│   ├── ClipboardImageCard.qml        # Screenshot card with Swappy edit, DnD & LiquidHeart pin
+│   └── ClipboardTextRow.qml          # Snippet row with syntax/color chips & LiquidHeart pin
+├── snipping/
+│   └── SnippingOverlay.qml           # Windows-style interactive region/window/full capture HUD
 ├── launcher/
-│   ├── AppLauncher.qml           # Spotlight-style 4-mode application launcher
-│   └── LauncherModel.js          # Desktop entry parsing & search index
+│   ├── AppLauncher.qml               # 4-mode Spotlight launcher (Apps, Run, Files, Windows)
+│   └── LauncherModel.js              # Desktop entry & search index helper
 ├── powermenu/
-│   └── PowerMenu.qml             # Session, theme, and wallpaper switcher
+│   └── PowerMenu.qml                 # Session (lk/lo/rt/po), Theme & Wallpaper unified carousel
 ├── polkit/
-│   └── Polkit.qml                # Centered polkit authentication dialog
+│   ├── Polkit.qml                    # Translucent Wayland polkit authentication dialog
+│   └── PolkitModel.js                # PAM prompt formatting helpers
 ├── notifications/
-│   ├── Notifications.qml         # Desktop notification manager
-│   ├── NotificationCard.qml      # Executive floating screenshot preview HUD & liquid glass toast
-│   └── NotificationLogic.js      # Notification snapshotting & lifetime logic
-├── services/                     # Backend communication layer
-│   ├── AudioService.qml          # PipeWire native integration
-│   ├── AuditService.qml          # Audit protocol IPC bridge
-│   ├── BatteryService.qml        # UPower / sysfs integration
-│   ├── BluetoothService.qml      # BlueZ D-Bus integration
-│   ├── BrightnessService.qml     # Backlight / brightnessctl integration
-│   ├── ClipboardService.qml      # Wayland clipboard & screenshot history state service
-│   ├── HardwareService.qml       # Hardware telemetry, power profile switcher & top CPU detector
-│   ├── NetworkService.qml        # NetworkManager D-Bus service
-│   ├── PowerService.qml          # systemd login1 power actions
-│   ├── ThemeSwitcherService.qml  # Theme management service
-│   ├── WallpaperSwitcherService.qml # Wallpaper management service
-│   └── WorkspacesService.qml     # Hyprland IPC socket listener
-├── theme/
-│   ├── Theme.qml                 # Central color tokens, dynamic harmony, and IPC
-│   ├── Appearance.qml            # Geometry tokens, corner radii, spring physics
-│   ├── Fonts.qml                 # Font families & sizing scales
-│   └── Icons.qml                 # Unified icon glyph mappings
+│   ├── Notifications.qml             # Notification manager, history persistence & DND IPC
+│   ├── NotificationCard.qml          # Floating toast & executive screenshot preview card
+│   └── NotificationLogic.js          # Snapshot & timeout queue logic
+├── osd/
+│   ├── Osd.qml                       # Translucent squircle shortcut OSD
+│   ├── OsdService.qml                # Rate-limited volume/brightness/lock OSD queue
+│   ├── OsdModel.js                   # OSD state mapping
+│   └── BluetoothOsd.qml              # Debounced BlueZ connect/disconnect toast watcher
+├── services/                         # Direct D-Bus, PipeWire, Hyprland, UPower & sysfs integrations
+├── theme/                            # Theme, Appearance, Fonts, Icons, colors.toml & qmldir
+├── docs/
+│   ├── BAR_SPECIFICATION.md          # Bar design & optical behavior spec
+│   └── ROLLBACK.md                   # Complete changelog and single-command rollback history
 ├── src/
-│   ├── qdeck-audit-daemon.py     # Background application activity auditor
-│   ├── qdeck-clipboard.py        # Wayland wl-paste watcher, paste injector & thumbnailer
-│   ├── qdeck-lockstate-monitor.c # High-efficiency C sysfs LED monitor (0.0% CPU)
-│   ├── qdeck-wallpaper-palette.py# Multi-theme dynamic wallpaper palette extractor
-│   └── qdeck-wallpaper-thumbs.py # High-speed cached carousel thumbnail generator
+│   ├── qdeck-audio-sync.c            # PipeWire autocorrelation BPM & spectrum monitor
+│   ├── qdeck-audit-daemon.py         # Background application focus/window activity auditor
+│   ├── qdeck-clipboard.py            # Wayland clipboard watcher, pinner & Lanczos thumbnailer
+│   ├── qdeck-lockstate-monitor.c     # 0.0% CPU sysfs LED/lock-state watcher
+│   ├── qdeck-snip.py                 # Capture, annotation & OCR backend for SnippingOverlay
+│   ├── qdeck-wallpaper               # Wallpaper switcher + bloom orchestration
+│   ├── qdeck-wallpaper-palette.py    # HSV perceptual palette extractor
+│   └── qdeck-wallpaper-thumbs.py     # Cached wallpaper thumbnail generator
 └── scripts/
-    ├── ralph                     # Native Antigravity Ralph Loop CLI & PRD runner
-    ├── ralph-stop-hook.py        # Antigravity Stop-hook verification loop controller
-    └── verify.sh                 # Autonomous syntax & shader verification pipeline
+    ├── ralph                         # Autonomous Ralph Loop runner
+    ├── ralph-stop-hook.py            # Verification stop-hook controller
+    └── verify.sh                     # QML syntax & validation gate
 ```
 
 ---
 
 ## ⚡ Performance Standards
 
-- **Zero Mock Data**: Never uses simulated telemetry or placeholder stubs; directly bound to live Linux kernel sysfs, PipeWire, BlueZ, NetworkManager, and D-Bus APIs.
-- **Ultra-Low Resource Footprint**: 
-  - `qs` idle CPU: **< 0.5%**
-  - `qdeck-lockstate-monitor` CPU: **0.0%**
-  - `qdeck-audit-daemon` CPU: **0.0%**
-- **Non-Blocking Architecture**: Background queries are executed asynchronously through rate-limited queues, completely eliminating NetworkManager, polkit, or D-Bus lockups.
+- **Zero Mock Data**: Bound directly to live PipeWire, BlueZ, NetworkManager, UPower, sysfs, and Hyprland sockets.
+- **Event-Driven & Gated Work**:
+  - `ClipboardDrawer` gates array filtering (`imageItems`, `textItems`, `fileItems`) strictly to visible active stage so closed drawers allocate zero filtered arrays.
+  - `NetworkService` relies passively on `nmcli monitor` when idle/disconnected rather than running background scans.
+  - Motion primitives (`SkeletonShimmerRow`, `ProgressPillButton`, `VelocityDragBubble`, `LiquidHeartButton`) halt all timers and canvas paints completely when idle or unmapped.
+  - `qdeck-lockstate-monitor` and `qdeck-audit-daemon` operate at ~`0.0%` background CPU.
+- **Autonomous Quality Gate**: Validated via `./scripts/verify.sh --all`, `qmlformat`, and live `qs log` verification.
 
 ---
 
