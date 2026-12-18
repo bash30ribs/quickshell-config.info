@@ -924,6 +924,7 @@ git revert --no-edit HEAD
 ./scripts/verify.sh --all
 pkill -x qs; qs -d &
 ```
+
 To restore the previous outer window gap, set `gaps_out = 4` in `~/.config/hypr/modules/looknfeel.lua` and run `hyprctl reload`.
 
 ---
@@ -944,6 +945,22 @@ git revert --no-edit HEAD
 ./scripts/verify.sh --all
 pkill -x qs; qs -d &
 ```
+
+---
+
+## 2026-12-19 — Suppress Bar Popup Hover Re-Open After Dismiss (`7dc2311..HEAD`)
+
+### Summary of Changes
+- `components/PopupCard.qml`, `widgets/NowBarPill.qml`, `widgets/MediaIslandPopup.qml`: Added `suppressHoverReopen` and a `400ms` `lastDismissAt` cooldown so clicking a bar widget (or dismissing via Escape/outside click) while the cursor remains on it does not immediately restart `hoverOpenTimer`, and restricted the fullscreen `outsideMaskItem` input mask to `(root.open && !root.hoverOpened)` so closing a hover-opened popup never triggers a pointer hover flap on the bar button.
+
+### Rollback Commands
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```
+
 
 
 

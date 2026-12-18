@@ -21,6 +21,8 @@ PanelWindow {
     property bool hoverEnabledOpen: true
     property bool preventAutoClose: false
     property bool hoverOpened: false
+    property bool suppressHoverReopen: false
+    property double lastDismissAt: 0
     readonly property bool anchorHovered: !!(root.anchorItem && root.anchorItem.isHovered)
     readonly property bool popupHovered: cardHover.hovered
     readonly property bool isCardActive: root.open
@@ -40,9 +42,13 @@ PanelWindow {
 
         var hoveringBar = root.anchorHovered;
         var hoveringPopup = root.popupHovered || root.preventAutoClose;
+        var dismissCooldown = (Date.now() - root.lastDismissAt) < 400;
+        if (!hoveringBar && !dismissCooldown)
+            root.suppressHoverReopen = false;
+
         if (hoveringBar || hoveringPopup) {
             hoverCloseTimer.stop();
-            if (hoveringBar && !root.open) {
+            if (hoveringBar && !root.open && !root.suppressHoverReopen && !dismissCooldown) {
                 if (!hoverOpenTimer.running)
                     hoverOpenTimer.restart();
 
@@ -59,14 +65,21 @@ PanelWindow {
         hoverOpenTimer.stop();
         hoverCloseTimer.stop();
         if (Date.now() - root.lastClearedTime < 250) {
+            root.suppressHoverReopen = root.anchorHovered;
+            root.lastDismissAt = Date.now();
             root.closeAnimated();
             return ;
         }
-        root.hoverOpened = false;
-        if (root.open)
+        if (root.open) {
+            root.suppressHoverReopen = root.anchorHovered;
+            root.lastDismissAt = Date.now();
+            root.hoverOpened = false;
             root.closeAnimated();
-        else
+        } else {
+            root.hoverOpened = false;
+            root.suppressHoverReopen = false;
             root.open = true;
+        }
     }
 
     function closeAnimated() {
@@ -75,6 +88,10 @@ PanelWindow {
         if (!root.open && root.animProgress <= 0.001)
             return ;
 
+        if (root.anchorHovered) {
+            root.suppressHoverReopen = true;
+            root.lastDismissAt = Date.now();
+        }
         root.open = false;
     }
 
@@ -85,6 +102,7 @@ PanelWindow {
         Appearance.lastBarPopupAt = Date.now();
         if (root.open) {
             hoverCloseTimer.stop();
+            root.suppressHoverReopen = false;
             Appearance.closeOtherBarPopups(root);
             closeAnim.stop();
             openAnim.restart();
@@ -112,7 +130,7 @@ PanelWindow {
         interval: (Date.now() - Appearance.lastBarPopupAt < 450) ? 25 : 80
         repeat: false
         onTriggered: {
-            if (root.hoverEnabledOpen && root.anchorHovered && !root.open) {
+            if (root.hoverEnabledOpen && root.anchorHovered && !root.open && !root.suppressHoverReopen && (Date.now() - root.lastDismissAt >= 400)) {
                 root.hoverOpened = true;
                 root.open = true;
             }
@@ -168,6 +186,7 @@ PanelWindow {
                 openAnim.stop();
                 closeAnim.stop();
                 root.hoverOpened = false;
+                root.suppressHoverReopen = false;
                 root.animProgress = 0;
                 root.open = false;
             }
@@ -325,7 +344,7 @@ PanelWindow {
     }
 
     mask: Region {
-        item: root.hoverOpened ? cardRect : outsideMaskItem
+        item: (root.open && !root.hoverOpened) ? outsideMaskItem : cardRect
     }
 
 }

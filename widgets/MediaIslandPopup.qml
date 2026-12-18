@@ -826,7 +826,7 @@ PanelWindow {
     }
 
     mask: Region {
-        item: root.hoverOpened ? cardRect : outsideMaskItem
+        item: (root.open && !root.hoverOpened) ? outsideMaskItem : cardRect
     }
 
     Behavior on mediaAccent {

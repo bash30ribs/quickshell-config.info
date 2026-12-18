@@ -17,6 +17,8 @@ Item {
     readonly property bool hasMedia: effectiveController ? effectiveController.hasMedia : false
     readonly property bool isPlaying: effectiveController ? effectiveController.isPlaying : false
     property bool graceActive: false
+    property bool suppressHoverReopen: false
+    property double lastDismissAt: 0
     readonly property bool pillActive: (root.effectiveController && root.effectiveController.hasMedia) && (root.isPlaying || root.graceActive || mediaPopup.open)
     readonly property string rawTitle: root.effectiveController ? String(root.effectiveController.title || "").trim() : ""
     readonly property string rawArtist: {
@@ -41,9 +43,13 @@ Item {
     function syncHoverState() {
         var hoveringBar = root.isBarHovered;
         var hoveringPopup = mediaPopup.popupHovered || mediaPopup.isDraggingSeek;
+        var dismissCooldown = (Date.now() - root.lastDismissAt) < 400;
+        if (!hoveringBar && !dismissCooldown)
+            root.suppressHoverReopen = false;
+
         if (hoveringBar || hoveringPopup) {
             hoverCloseTimer.stop();
-            if (hoveringBar && root.pillActive && !mediaPopup.open) {
+            if (hoveringBar && root.pillActive && !mediaPopup.open && !root.suppressHoverReopen && !dismissCooldown) {
                 if (!hoverOpenTimer.running)
                     hoverOpenTimer.restart();
 
@@ -84,7 +90,7 @@ Item {
         interval: (Date.now() - Appearance.lastBarPopupAt < 450) ? 25 : 80
         repeat: false
         onTriggered: {
-            if (root.isBarHovered && root.pillActive && !mediaPopup.open) {
+            if (root.isBarHovered && root.pillActive && !mediaPopup.open && !root.suppressHoverReopen && (Date.now() - root.lastDismissAt >= 400)) {
                 mediaPopup.hoverOpened = true;
                 mediaPopup.open = true;
             }
@@ -118,10 +124,17 @@ Item {
     Connections {
         function onOpenChanged() {
             if (!mediaPopup.open) {
+                hoverOpenTimer.stop();
                 hoverCloseTimer.stop();
+                if (root.isBarHovered) {
+                    root.suppressHoverReopen = true;
+                    root.lastDismissAt = Date.now();
+                }
                 if (!root.isPlaying)
                     root.graceActive = false;
 
+            } else {
+                root.suppressHoverReopen = false;
             }
         }
 
