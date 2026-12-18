@@ -99,36 +99,16 @@ Item {
     BarButton {
         id: usageButton
 
-        icon: root.profileIcon
+        icon: Icons.useMaterialSymbols ? "speed" : "󰓅"
         iconSize: root.iconSize
         customPadding: 5
-        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(86))
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(52))
         showDot: !!(root.powerService && root.powerService.keepAwake)
-        dotColor: Theme.yellow
-        text: {
-            var profileShort = root.isPerf ? "Turbo" : (root.isSaver ? "Saver" : "Bal");
-            if (Appearance.barIsVertical)
-                return profileShort;
-
-            if (root.hardwareService && root.hardwareService.cpuUsage > 0)
-                return profileShort + " " + root.hardwareService.cpuUsage + "%";
-
-            return profileShort;
-        }
+        dotColor: Qt.rgba(1, 1, 1, 0.9)
+        text: Appearance.barIsVertical ? "" : ((root.hardwareService ? root.hardwareService.cpuUsage : 0) + "%")
         active: usagePopup.open
         accentActive: root.isPerf
-        customColor: {
-            if (usagePopup.open)
-                return Theme.accent;
-
-            if (root.isPerf)
-                return Theme.red;
-
-            if (root.isSaver)
-                return Theme.green;
-
-            return Theme.bright_foreground;
-        }
+        customColor: Qt.rgba(1, 1, 1, 0.88)
         onClicked: root.toggle()
 
         // Right click: instant Turbo toggle

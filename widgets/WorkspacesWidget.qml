@@ -15,10 +15,6 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    HoverHandler {
-        id: wsContainerHover
-    }
-
     WheelHandler {
         onWheel: (event) => {
             if (event.angleDelta.y < 0)
@@ -26,62 +22,6 @@ Item {
             else if (event.angleDelta.y > 0)
                 root.service.prev();
         }
-    }
-
-    // Frosted Liquid Glass capsule holding workspace indicators on the pitch-black bar
-    Rectangle {
-        id: wsGlassPill
-
-        anchors.fill: parent
-        radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusSmall : Appearance.buttonRadius) : 8
-        antialiasing: true
-        color: wsContainerHover.hovered ? Qt.rgba(1, 1, 1, 0.095) : Qt.rgba(1, 1, 1, 0.055)
-        border.width: 1
-        border.color: wsContainerHover.hovered ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.1)
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 1
-            anchors.rightMargin: 1
-            height: Math.max(6, Math.round(parent.height * 0.46))
-            topLeftRadius: Math.max(1, parent.radius - 1)
-            topRightRadius: Math.max(1, parent.radius - 1)
-            bottomLeftRadius: 0
-            bottomRightRadius: 0
-            color: "transparent"
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: Qt.rgba(1, 1, 1, wsContainerHover.hovered ? 0.11 : 0.065)
-                }
-
-                GradientStop {
-                    position: 1
-                    color: "transparent"
-                }
-
-            }
-
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animDurationFast
-            }
-
-        }
-
-        Behavior on border.color {
-            ColorAnimation {
-                duration: Appearance.animDurationFast
-            }
-
-        }
-
     }
 
     Grid {
@@ -119,7 +59,7 @@ Item {
                 radius: Math.min(width, height) / 2
                 antialiasing: true
                 scale: wsMouse.pressed ? 0.94 : 1
-                color: isActive ? Theme.accent : "transparent"
+                color: isActive ? Qt.rgba(1, 1, 1, 0.94) : "transparent"
                 border.width: 0
                 border.color: "transparent"
 
@@ -132,8 +72,8 @@ Item {
                     height: Appearance.workspacesDotSize
                     radius: width / 2
                     visible: opacity > 0.01 && !wsCapsule.hasCustomInactiveIcon
-                    color: Theme.bright_foreground
-                    opacity: wsCapsule.isActive ? 0 : (wsMouse.containsMouse ? 0.92 : (wsCapsule.isOccupied ? 0.95 : 0.4))
+                    color: "#ffffff"
+                    opacity: wsCapsule.isActive ? 0 : (wsMouse.containsMouse ? 0.92 : (wsCapsule.isOccupied ? 0.72 : 0.28))
                     antialiasing: true
 
                     Behavior on opacity {
@@ -184,7 +124,7 @@ Item {
                     text: Icons.workspaceActive || Icons.workspace
                     font.family: Icons.effectiveFont(text)
                     font.pixelSize: Appearance.workspacesIconSize
-                    color: Theme.dark_background
+                    color: "#000000"
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
 

@@ -901,4 +901,30 @@ git revert --no-edit HEAD
 rm -rf "$HOME/.agents/skills/behavioral-guidelines"
 ```
 
+---
+
+## 2026-12-19 — Flush Apple-Style Black Notch, Borderless Monochrome Bar & Widget Cleanup (`0361776..HEAD`)
+
+### Summary of Changes
+1. **Flush Apple-Style Black Notch (`bar/Bar.qml`, `components/GlassPanel.qml`, `~/.config/hypr/modules/looknfeel.lua`)**:
+   - Removed the `1px` white border on `pitchBlack` panels (`GlassPanel.qml`), flattened the screen-facing corners (`topLeftRadius: 0`, `topRightRadius: 0` on top edge) with `14px` bottom radius, and added `14×14` concave `Canvas` corner fillets (`leftNotchEar`, `rightNotchEar`) so the bar connects seamlessly into the bezel.
+   - Hidden `barAudioRim` in `compact` notch mode and set `gaps_out = { top = 0, right = 2, bottom = 2, left = 2 }` in `~/.config/hypr/modules/looknfeel.lua` so tiled windows sit flush (`y = 30`, `0px` top gap) below the bar.
+2. **Removed All Button Backgrounds & Restored Minimal Monochrome Bar (`components/BarButton.qml`, `widgets/WorkspacesWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/ClockWidget.qml`, `widgets/BluetoothWidget.qml`, `widgets/NetworkWidget.qml`, `widgets/NowBarPill.qml`)**:
+   - Stripped all capsule fills, borders, and top specular sheen rectangles back to transparent (`border.width: 0`) across all bar controls.
+   - Unified all bar icons, dots, active workspace pill (solid white with `#000000` glyph), and labels onto monochrome white/gray tones against `#000000`.
+3. **Removed Clutter & Duplicate Controls (`widgets/AudioWidget.qml`, `widgets/MonitorWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/ControlCenterWidget.qml`, `bar/Bar.qml`, `README.md`)**:
+   - `AudioWidget.qml`: Removed `"Mute"` text so muted state renders icon-only while preserving fixed `62px` slot width (`0px` resize).
+   - `MonitorWidget.qml`: Switched bar icon from the gear-like `brightness_high` glyph to `Icons.display` (`"monitor"`).
+   - `BatteryWidget.qml` & `ControlCenterWidget.qml`: Removed the duplicate `POWER PROFILE` row and unused `powerService` prop from `BatteryWidget.qml` (resizing popup height to `194` / `170`) and replaced `"Saver"`/`"Bal"`/`"Turbo"` text on `ControlCenterWidget`'s bar button with the monochrome `speed` icon and CPU `%` (`fixedWidth: 52`).
+
+### Rollback Commands
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```
+To restore the previous outer window gap, set `gaps_out = 4` in `~/.config/hypr/modules/looknfeel.lua` and run `hyprctl reload`.
+
+
 

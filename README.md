@@ -46,14 +46,14 @@ Built natively on top of the **QuickShell** runtime root (`shell.qml`) and integ
 - **Color Palette Extraction (`src/qdeck-wallpaper-palette.py`)**: Extracts high-clarity accents from both desktop wallpapers and live MPRIS album artwork using weighted HSV scoring while filtering muddy tones.
 - **Luminance Adaptivity**: Adjusts glass contrast and border illumination automatically across bright or dark wallpapers (`Theme.qml`, `themes/colors.toml`, and `wallpaper-palette.json`).
 
-### 3. Modular Bar Geometry (4 Modes × 4 Edges, Pitch-Black Bezel & Glass Options)
+### 3. Modular Bar Geometry (4 Modes × 4 Edges, Flush Monochrome Notch)
 The status bar (`bar/Bar.qml`) supports **4 layout modes** (`floating`, `islands`, `wide`, `compact`) and **4 docked screen edges** (`top`, `bottom`, `left`, `right`):
-- **Pitch-Black Bezel & Frosted Option Capsules**: `barBackground` and island surfaces use `GlassPanel` `pitchBlack: true` (`#000000` with a hairline rim, with `quickshell-bar` excluded from HyprGlass shader distortion), while interactive controls inside (`BarButton`, `WorkspacesWidget`, `BatteryWidget`, `NowBarPill`, and vertical `ClockWidget`) render as translucent Liquid Glass capsules with subtle top specular sheen and `1px` glass rims.
-- **Tight Symmetrical Compact Width (`compactBarWidth`)**: In `compact` mode, the bar hugs active content cleanly with uniform `barSectionSpacing` gaps around `ClockWidget` and no dead void when media is hidden, using non-circular `NowBarPill.maxAllowedWidth` clamps.
-- **Fixed-Width Controls**:
-  - `BluetoothWidget` and `NetworkWidget` render `Appearance.barButtonHeight` icon controls accented by connection state and status dots rather than variable-width labels.
-  - `AudioWidget`, `BatteryWidget`, `MonitorWidget`, `ControlCenterWidget`, and `ClockWidget` lock scaled horizontal widths (`62`, `48`, `26`, `86`, and `122` px via `Fonts.scale()`) with tabular digits (`tnum`) grouped by `1px × 12px` hairline dividers so toggling any control changes bar width by `0px`.
-- **Real-Time Audio Rim Shimmer**: When audio playback is active outside `islands` mode, a subtle accent-tinted gradient shimmer (`barAudioRim`) pulses softly along the inner bar edge from live `AudioSyncService` FFT/bass energy.
+- **Apple-Style Connected Black Notch**: In `compact` horizontal mode, `barBackground` uses `GlassPanel` `pitchBlack: true` (solid `#000000`, `border.width: 0`, flat against the screen edge) joined to two `14×14` concave `Canvas` corner fillets (`leftNotchEar`, `rightNotchEar`) so the bar merges seamlessly into the bezel, with `gaps_out.top = 0` keeping tiled windows flush underneath.
+- **Borderless Monochrome Controls**: All bar items (`BarButton`, `WorkspacesWidget`, `BatteryWidget`, `NowBarPill`, and vertical `ClockWidget`) sit directly on `#000000` with transparent backgrounds, zero borders, and minimal monochrome white/gray states.
+- **Tight Symmetrical Compact Width & Fixed-Width Slots**:
+  - `compactBarWidth` hugs active sections cleanly with uniform `barSectionSpacing` gaps around `ClockWidget`, and `NowBarPill.maxAllowedWidth` avoids circular bindings.
+  - `BluetoothWidget`, `NetworkWidget`, and `MonitorWidget` (`Icons.display`) render `Appearance.barButtonHeight` icon controls; `AudioWidget` omits the word `"Mute"` when muted (icon-only); `ControlCenterWidget` displays the CPU icon and `%` (keeping `Saver | Balanced | Turbo` exclusively inside its popup without duplicating it in `BatteryWidget`).
+  - `AudioWidget`, `BatteryWidget`, `MonitorWidget`, `ControlCenterWidget`, and `ClockWidget` lock scaled horizontal widths (`62`, `48`, `26`, `52`, and `122` px via `Fonts.scale()`) with tabular digits (`tnum`) grouped by `1px × 12px` hairline dividers so toggling any control changes bar width by `0px`.
 
 ---
 

@@ -91,6 +91,7 @@ Item {
         active: clockPopup.open
         customPadding: 9
         fixedWidth: Fonts.scale(122)
+        customColor: Qt.rgba(1, 1, 1, 0.9)
         textSize: Fonts.sizeRegular
         onClicked: {
             clockPopup.toggle();
@@ -110,10 +111,10 @@ Item {
         radius: Appearance.buttonRadius > 0 ? Appearance.radiusMedium : 8
         clip: false
         antialiasing: true
-        scale: vertClockMouse.pressed ? 0.965 : 1
-        color: clockPopup.open ? Qt.rgba(1, 1, 1, 0.15) : (verticalClockButton.isHovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.055))
-        border.width: 1
-        border.color: clockPopup.open ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (verticalClockButton.isHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))
+        scale: vertClockMouse.pressed ? 0.95 : 1
+        color: "transparent"
+        border.width: 0
+        border.color: "transparent"
 
         Column {
             id: vertClockCol

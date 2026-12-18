@@ -30,10 +30,10 @@ Item {
         text: ""
         fixedWidth: Appearance.barButtonHeight
         accentActive: root.service.connectedDevices.length > 0
-        customColor: root.service.bluetoothEnabled ? (root.service.connectedDevices.length > 0 ? Theme.accent : Theme.bright_foreground) : Theme.muted
+        customColor: root.service.bluetoothEnabled ? (root.service.connectedDevices.length > 0 ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.68)) : Qt.rgba(1, 1, 1, 0.36)
         active: btPopup.open
         showDot: root.service.connectedDevices.length > 0
-        dotColor: Theme.accent
+        dotColor: Qt.rgba(1, 1, 1, 0.9)
         onClicked: root.toggle()
     }
 

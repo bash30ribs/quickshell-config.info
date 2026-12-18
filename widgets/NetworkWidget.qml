@@ -41,9 +41,9 @@ Item {
         text: ""
         fixedWidth: Appearance.barButtonHeight
         accentActive: root.service.isConnected
-        customColor: root.service.wifiEnabled || root.service.isEthernet ? Theme.foreground : Theme.muted
+        customColor: root.service.isConnected ? Qt.rgba(1, 1, 1, 0.95) : ((root.service.wifiEnabled || root.service.isEthernet) ? Qt.rgba(1, 1, 1, 0.68) : Qt.rgba(1, 1, 1, 0.36))
         showDot: root.service.wifiEnabled && root.service.scanning
-        dotColor: Theme.accent
+        dotColor: Qt.rgba(1, 1, 1, 0.9)
         active: netPopup.open
         onClicked: {
             root.toggle();

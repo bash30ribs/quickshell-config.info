@@ -26,9 +26,10 @@ Item {
     BarButton {
         id: monButton
 
-        icon: root.service.icon
+        icon: Icons.display
         iconSize: root.iconSize
         fixedWidth: Appearance.barButtonHeight
+        customColor: Qt.rgba(1, 1, 1, 0.88)
         accentActive: false
         active: monPopup.open
         onClicked: {

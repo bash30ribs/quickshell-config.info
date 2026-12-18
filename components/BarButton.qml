@@ -30,39 +30,10 @@ Rectangle {
     radius: Appearance.buttonRadius > 0 ? (root.vertical ? Appearance.radiusSmall : Appearance.buttonRadius) : 8
     clip: false
     antialiasing: true
-    scale: mouseArea.pressed ? 0.965 : 1
-    color: root.active ? Qt.rgba(1, 1, 1, 0.15) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.105) : Qt.rgba(1, 1, 1, 0.055))
-    border.width: 1
-    border.color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))
-
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.topMargin: 1
-        anchors.leftMargin: 1
-        anchors.rightMargin: 1
-        height: Math.max(6, Math.round(parent.height * 0.46))
-        topLeftRadius: Math.max(1, parent.radius - 1)
-        topRightRadius: Math.max(1, parent.radius - 1)
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
-        color: "transparent"
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.rgba(1, 1, 1, root.active ? 0.14 : (root.isHovered ? 0.11 : 0.065))
-            }
-
-            GradientStop {
-                position: 1
-                color: "transparent"
-            }
-
-        }
-
-    }
+    scale: mouseArea.pressed ? 0.95 : 1
+    color: "transparent"
+    border.width: 0
+    border.color: "transparent"
 
     Grid {
         id: contentGrid
@@ -80,13 +51,13 @@ Rectangle {
             font.family: Icons.effectiveFont(root.icon)
             font.pixelSize: root.iconSize
             color: {
-                if (root.active || root.accentActive || root.isHovered)
-                    return Theme.accent;
+                if (root.active || root.isHovered)
+                    return "#ffffff";
 
                 if (root.customColor.a > 0)
                     return root.customColor;
 
-                return Theme.bright_foreground;
+                return Qt.rgba(1, 1, 1, root.accentActive ? 0.92 : 0.62);
             }
 
             Behavior on color {
@@ -106,7 +77,7 @@ Rectangle {
             font.weight: Font.Medium
             font.letterSpacing: 0.15
             horizontalAlignment: Text.AlignHCenter
-            color: root.active ? Theme.accent : (root.isHovered ? Qt.lighter(Theme.accent, 1.22) : (root.accentActive ? Theme.bright_foreground : ((root.customColor.a > 0) ? root.customColor : Theme.foreground)))
+            color: (root.active || root.isHovered) ? "#ffffff" : ((root.customColor.a > 0) ? root.customColor : Qt.rgba(1, 1, 1, root.accentActive ? 0.95 : 0.88))
             font.features: ({
                 "tnum": 1
             })
@@ -141,20 +112,6 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    Behavior on color {
-        ColorAnimation {
-            duration: 120
-        }
-
-    }
-
-    Behavior on border.color {
-        ColorAnimation {
-            duration: 120
-        }
-
     }
 
     Behavior on scale {

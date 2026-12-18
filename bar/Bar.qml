@@ -40,8 +40,9 @@ PanelWindow {
     readonly property bool isHorizontal: !root.isVertical
     readonly property real screenWidth: root.screen ? root.screen.width : 1920
     readonly property real screenHeight: root.screen ? root.screen.height : 1200
+    readonly property int notchEarSize: (root.isCompact && root.isHorizontal) ? 14 : 0
     readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + (Appearance.barSectionSpacing * 2))
-    readonly property real compactBarWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2)), Math.max(Appearance.barThickness, Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2))))
+    readonly property real compactBarWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2) - (root.notchEarSize * 2)), Math.max(Appearance.barThickness, Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2))))
     // Synchronized 2-phase edge-drop & show/hide choreography state
     property string pendingEdge: Appearance.barEdge
     property real edgeProgress: 1
@@ -175,7 +176,7 @@ PanelWindow {
 
     visible: root.isVisibleSurface
     implicitHeight: root.isHorizontal ? Appearance.barHeight : root.screenHeight
-    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? root.compactBarWidth : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
+    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? (root.compactBarWidth + (root.notchEarSize * 2)) : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-bar"
@@ -333,27 +334,108 @@ PanelWindow {
         scale: 0.96 + (0.04 * reveal)
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsLeft ? Item.Left : (Appearance.barIsRight ? Item.Right : Item.Top))
 
-        // Unified background surface with Mornye Liquid Glass material (floating, wide, compact modes)
+        // Unified background surface (solid #000000 notch flush with bezel in compact mode)
         GlassPanel {
             id: barBackground
 
-            readonly property int cornerRadius: Appearance.barRadius > 0 ? Appearance.barRadius : 16
-            readonly property bool allCornersRounded: root.isCompact || root.isIslands
+            readonly property int cornerRadius: root.isCompact ? 14 : (Appearance.barRadius > 0 ? Appearance.barRadius : 16)
 
             visible: !root.isIslands
-            anchors.fill: parent
-            radius: allCornersRounded ? cornerRadius : 0
-            topLeftRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsTop || Appearance.barIsLeft) ? 0 : cornerRadius)
-            topRightRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsTop || Appearance.barIsRight) ? 0 : cornerRadius)
-            bottomLeftRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsBottom || Appearance.barIsLeft) ? 0 : cornerRadius)
-            bottomRightRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsBottom || Appearance.barIsRight) ? 0 : cornerRadius)
+            x: root.notchEarSize
+            y: 0
+            width: parent.width - (root.notchEarSize * 2)
+            height: parent.height
+            radius: 0
+            topLeftRadius: (Appearance.barIsTop || Appearance.barIsLeft) ? 0 : cornerRadius
+            topRightRadius: (Appearance.barIsTop || Appearance.barIsRight) ? 0 : cornerRadius
+            bottomLeftRadius: (Appearance.barIsBottom || Appearance.barIsLeft) ? 0 : cornerRadius
+            bottomRightRadius: (Appearance.barIsBottom || Appearance.barIsRight) ? 0 : cornerRadius
             lightEdge: root.barLightEdge
             pitchBlack: true
             baseColor: Theme.barBackground
             accentTint: Theme.accent
         }
 
-        // Subtle audio-reactive rim shimmer along the bar edge when music plays
+        // Concave outward notch fillets connecting the black bar seamlessly into the screen bezel
+        Canvas {
+            id: leftNotchEar
+
+            readonly property bool isBottom: Appearance.barIsBottom
+
+            visible: root.isCompact && root.isHorizontal
+            x: 0
+            y: isBottom ? (parent.height - height) : 0
+            width: root.notchEarSize
+            height: root.notchEarSize
+            onIsBottomChanged: requestPaint()
+            onVisibleChanged: {
+                if (visible)
+                    requestPaint();
+
+            }
+            onPaint: {
+                var ctx = getContext("2d");
+                var w = width;
+                var h = height;
+                ctx.reset();
+                ctx.beginPath();
+                if (isBottom) {
+                    ctx.moveTo(0, h);
+                    ctx.lineTo(w, h);
+                    ctx.lineTo(w, 0);
+                    ctx.arc(0, 0, w, 0, Math.PI / 2, false);
+                } else {
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(w, 0);
+                    ctx.lineTo(w, h);
+                    ctx.arc(0, h, w, 0, -Math.PI / 2, true);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "#000000";
+                ctx.fill();
+            }
+        }
+
+        Canvas {
+            id: rightNotchEar
+
+            readonly property bool isBottom: Appearance.barIsBottom
+
+            visible: root.isCompact && root.isHorizontal
+            x: parent.width - width
+            y: isBottom ? (parent.height - height) : 0
+            width: root.notchEarSize
+            height: root.notchEarSize
+            onIsBottomChanged: requestPaint()
+            onVisibleChanged: {
+                if (visible)
+                    requestPaint();
+
+            }
+            onPaint: {
+                var ctx = getContext("2d");
+                var w = width;
+                var h = height;
+                ctx.reset();
+                ctx.beginPath();
+                if (isBottom) {
+                    ctx.moveTo(w, h);
+                    ctx.lineTo(0, h);
+                    ctx.lineTo(0, 0);
+                    ctx.arc(w, 0, w, Math.PI, Math.PI / 2, true);
+                } else {
+                    ctx.moveTo(w, 0);
+                    ctx.lineTo(0, 0);
+                    ctx.lineTo(0, h);
+                    ctx.arc(w, h, w, Math.PI, -Math.PI / 2, false);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "#000000";
+                ctx.fill();
+            }
+        }
+
+        // Subtle audio-reactive rim shimmer along the bar edge when music plays (disabled on minimal compact notch)
         Rectangle {
             id: barAudioRim
 
@@ -361,7 +443,7 @@ PanelWindow {
             property color beatAccent: (root.mediaController && root.mediaController.hasAlbumColors) ? root.mediaController.albumAccent : Theme.accent
             readonly property real beatEnergy: playingBeat ? Math.min(1, 0.25 + (root.audioSync.bass * 0.55) + (root.audioSync.beat * 0.35)) : 0
 
-            visible: playingBeat && opacity > 0.01
+            visible: !root.isCompact && playingBeat && opacity > 0.01
             opacity: beatEnergy * 0.72
             x: root.isVertical ? (Appearance.barIsLeft ? parent.width - 2 : 0) : 18
             y: root.isVertical ? 18 : (Appearance.barIsBottom ? 0 : parent.height - 2)
@@ -463,11 +545,14 @@ PanelWindow {
             accentTint: Theme.accent
         }
 
-        // Widget content container
+        // Widget content container (inset past notch ears in compact horizontal mode)
         Item {
             id: barContainer
 
-            anchors.fill: parent
+            x: root.notchEarSize
+            y: 0
+            width: parent.width - (root.notchEarSize * 2)
+            height: parent.height
 
             HoverHandler {
                 id: barHover
@@ -552,7 +637,7 @@ PanelWindow {
                 width: root.isVertical ? 2 : 32
                 height: root.isVertical ? 32 : 2
                 radius: 1
-                color: (root.clipboardDrawer && root.clipboardDrawer.isOpen) ? Theme.accent : Theme.withAlpha(Theme.bright_foreground, 0.55)
+                color: (root.clipboardDrawer && root.clipboardDrawer.isOpen) ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(1, 1, 1, 0.35)
                 opacity: (root.clipboardDrawer && root.clipboardDrawer.isOpen) ? 0.8 : (barHover.hovered ? 0.5 : 0)
                 visible: !root.isIslands
                 z: 20
@@ -711,7 +796,6 @@ PanelWindow {
                     id: batteryWidget
 
                     batteryService: root.batteryService
-                    powerService: root.powerService
                 }
 
                 ControlCenterWidget {

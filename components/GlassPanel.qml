@@ -102,10 +102,10 @@ Item {
             // ─────────────────────────────────────────────────────────────────
             // Illuminated Rim Stroke (Subtle 1px edge definition)
             // ─────────────────────────────────────────────────────────────────
-            border.width: 1
+            border.width: root.pitchBlack ? 0 : 1
             border.color: {
                 if (root.pitchBlack)
-                    return Theme.withAlpha("#ffffff", 0.1);
+                    return "transparent";
 
                 if (root.mode === "flat")
                     return Theme.withAlpha(Theme.foreground, 0.15);

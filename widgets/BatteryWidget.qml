@@ -8,7 +8,6 @@ Item {
     id: root
 
     required property BatteryService batteryService
-    required property PowerService powerService
     property bool showPercentage: Appearance.batteryShowPercentage
     property bool showCycles: Appearance.batteryShowCycles
     property bool showHealth: Appearance.batteryShowHealth
@@ -41,39 +40,10 @@ Item {
         radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusMedium : Appearance.buttonRadius) : 8
         clip: false
         antialiasing: true
-        scale: batMouse.pressed ? 0.965 : 1
-        color: batPopup.open ? Qt.rgba(1, 1, 1, 0.15) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.055))
-        border.width: 1
-        border.color: batPopup.open ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 1
-            anchors.rightMargin: 1
-            height: Math.max(6, Math.round(parent.height * 0.46))
-            topLeftRadius: Math.max(1, parent.radius - 1)
-            topRightRadius: Math.max(1, parent.radius - 1)
-            bottomLeftRadius: 0
-            bottomRightRadius: 0
-            color: "transparent"
-
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: Qt.rgba(1, 1, 1, batPopup.open ? 0.14 : (batButton.isHovered ? 0.11 : 0.065))
-                }
-
-                GradientStop {
-                    position: 1
-                    color: "transparent"
-                }
-
-            }
-
-        }
+        scale: batMouse.pressed ? 0.95 : 1
+        color: "transparent"
+        border.width: 0
+        border.color: "transparent"
 
         // ── Horizontal Layout ──
         Row {
@@ -95,21 +65,7 @@ Item {
                 font.features: ({
                     "tnum": 1
                 })
-                color: {
-                    if (batPopup.open)
-                        return Theme.accent;
-
-                    if (batButton.isHovered)
-                        return Qt.lighter(Theme.accent, 1.22);
-
-                    if (root.batteryService && root.batteryService.capacity <= 20)
-                        return Theme.red;
-
-                    if (root.batteryService && root.batteryService.capacity <= 40)
-                        return Theme.yellow;
-
-                    return Theme.bright_foreground;
-                }
+                color: (batPopup.open || batButton.isHovered) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.9)
 
                 Behavior on color {
                     ColorAnimation {
@@ -142,7 +98,7 @@ Item {
                 text: Icons.electricBolt
                 font.family: Icons.effectiveFont(text)
                 font.pixelSize: Fonts.sizeRegular + 1
-                color: Theme.accent
+                color: (batPopup.open || batButton.isHovered) ? "#ffffff" : Qt.rgba(1, 1, 1, 0.92)
             }
 
         }
@@ -188,20 +144,6 @@ Item {
             }
         }
 
-        Behavior on border.color {
-            ColorAnimation {
-                duration: Appearance.animDurationFast
-            }
-
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 120
-            }
-
-        }
-
         Behavior on implicitWidth {
             enabled: !Appearance.barTransitioning
 
@@ -236,7 +178,7 @@ Item {
         }
         showDefaultHeader: false
         contentWidth: 360
-        contentHeight: (root.showCycles && root.showHealth) ? 265 : 240
+        contentHeight: (root.showCycles && root.showHealth) ? 194 : 170
 
         Column {
             anchors.fill: parent
@@ -526,97 +468,6 @@ Item {
                                 color: Theme.bright_foreground
                             }
 
-                        }
-
-                    }
-
-                }
-
-            }
-
-            // Power Profile Section Header
-            Text {
-                text: "POWER PROFILE"
-                font.family: Fonts.uiFont
-                font.pixelSize: 10
-                font.bold: true
-                font.letterSpacing: 1
-                color: Theme.withAlpha(Theme.foreground, 0.65)
-            }
-
-            // Power Profiles Row (Power-saver, Balanced, Performance)
-            Row {
-                readonly property var profiles: [{
-                    "id": "power-saver",
-                    "label": "Power-saver",
-                    "icon": "󰌪"
-                }, {
-                    "id": "balanced",
-                    "label": "Balanced",
-                    "icon": "󰾆"
-                }, {
-                    "id": "performance",
-                    "label": "Performance",
-                    "icon": "󰓅"
-                }]
-
-                width: parent.width
-                spacing: 8
-
-                Repeater {
-                    model: parent.profiles
-
-                    Rectangle {
-                        id: profBtn
-
-                        required property var modelData
-                        readonly property bool isActive: root.powerService.activeProfile === modelData.id
-
-                        width: (parent.width - 16) / 3
-                        height: 38
-                        radius: Appearance.radiusSmall
-                        color: {
-                            if (isActive)
-                                return Theme.withAlpha(Theme.accent, 0.25);
-
-                            if (profMouse.containsMouse)
-                                return Qt.rgba(255, 255, 255, 0.1);
-
-                            return Qt.rgba(0, 0, 0, 0.22);
-                        }
-                        border.color: isActive ? Theme.accent : Qt.rgba(255, 255, 255, 0.08)
-                        border.width: 1
-
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Text {
-                                text: profBtn.modelData.icon
-                                font.family: Icons.effectiveFont(profBtn.modelData.icon)
-                                font.pixelSize: Fonts.sizeRegular
-                                color: profBtn.isActive ? Theme.accent : Theme.withAlpha(Theme.foreground, 0.7)
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            Text {
-                                text: profBtn.modelData.label
-                                font.family: Fonts.uiFont
-                                font.pixelSize: 11
-                                font.bold: profBtn.isActive
-                                color: profBtn.isActive ? Theme.accent : Theme.bright_foreground
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                        }
-
-                        MouseArea {
-                            id: profMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.powerService.setProfile(profBtn.modelData.id)
                         }
 
                     }
