@@ -47,8 +47,8 @@ QtObject {
     readonly property color bright_magenta: _c.bright_magenta || _c.color13 || root.magenta
     // High-Contrast Glass Typography Tokens
     readonly property color glassText: root.bright_foreground
-    readonly property color glassLabel: Qt.rgba(1, 1, 1, 0.82)
-    readonly property color glassSubtext: Qt.rgba(1, 1, 1, 0.58)
+    readonly property color glassLabel: Qt.rgba(1, 1, 1, 0.9)
+    readonly property color glassSubtext: Qt.rgba(1, 1, 1, 0.72)
     // ─────────────────────────────────────────────────────────────────────────
     // Dynamic Wallpaper & Harmony Palette
     // Harmonizes wallpaper tones with theme colors for the bar & widgets

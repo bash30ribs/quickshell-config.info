@@ -854,3 +854,33 @@ hl.gesture({
 EOF
 hyprctl reload
 ```
+
+---
+
+## 2026-12-18 — Smoked Menu Optics, Pitch-Black Bar Chassis & Glass Option Capsules (`e975c9b..HEAD`)
+
+### Summary of Changes
+1. **Crisp Menu Readability & Anti-Ghosting Optics (`~/.config/hypr/modules/hyprglass.lua`, `theme/Theme.qml`, `components/GlassPanel.qml`, `widgets/ControlCenterWidget.qml`)**:
+   - Eliminated interior RGB doubling/ghosting and bright-wallpaper washout in `quickshell_glass` and `quickshell_bar_glass` by locking interior refraction (`refraction_spread = 0.0`, `lens_distortion = 0.0`), narrowing `edge_thickness_px` to `8.0`, reducing `chromatic_aberration` (`0.05` / `0.04`), and using smoked obsidian tint (`0x05070bd8` / `0x05070bd4`, `brightness = 0.58–0.62`, `adaptive_dim = 0.68–0.75`, `adaptive_boost = 0.0`) across both dark and light themes.
+   - Excluded `quickshell-bar` from HyprGlass (`hg.layer("quickshell-bar", { exclude = true })`) so the `#000000` bar bezel renders with zero shader halo.
+   - `components/GlassPanel.qml`: Added `property bool pitchBlack: false` (`#000000` fill with `0.10` white hairline stroke and hidden inner sheen) and calibrated `liquidGradient` obsidian dark stop alphas (`0.62..0.74` on light wallpapers under HyprGlass).
+   - `theme/Theme.qml`: Increased `glassLabel` (`0.90` alpha) and `glassSubtext` (`0.72` alpha); updated `ControlCenterWidget.qml` labels, headers, and `QuickControlChip` tiles to use those high-contrast tokens.
+2. **Pitch-Black Bar with Liquid Glass Option Capsules (`bar/Bar.qml`, `components/BarButton.qml`, `widgets/WorkspacesWidget.qml`, `widgets/BatteryWidget.qml`, `widgets/NowBarPill.qml`, `widgets/ClockWidget.qml`)**:
+   - Set `pitchBlack: true` on `barBackground`, `leftIslandBg`, `centerIslandBg`, and `rightIslandBg` in `bar/Bar.qml`.
+   - Styled interactive bar controls as subtle frosted Liquid Glass capsules (`0.055` resting / `0.105` hover / `0.15` active white fill, `1px` `0.10` / `0.20` / `accent` hairline border, top optical sheen gradient).
+3. **Symmetrical Compact Spacing Without Resize (`bar/Bar.qml`, `widgets/BatteryWidget.qml`, `widgets/ClockWidget.qml`, `widgets/ControlCenterWidget.qml`, `README.md`)**:
+   - Replaced `lockedCompactWidth` (`820px` minimum) with `compactBarWidth` so `compact` mode hugs `[leftSection]  [Clock]  [rightSection]` with uniform `Appearance.barSectionSpacing` gaps and no empty left-side void when `NowBarPill` is hidden.
+   - Computed compact `NowBarPill.maxAllowedWidth` without referencing `clockWidget.x` (avoiding binding loops) while preserving fixed button widths (`Battery` `48`, `ControlCenter` `86`, `Clock` `122`, `Audio` `62` scaled by `Fonts.scale()`) so widget toggles still change bar width by `0px`.
+
+### Rollback Commands
+To revert the QuickShell bar, menu glass contrast, and documentation changes:
+
+```bash
+cd "$HOME/.config/quickshell"
+git revert --no-edit HEAD
+./scripts/verify.sh --all
+pkill -x qs; qs -d &
+```
+
+To also remove `quickshell-bar` from the HyprGlass exclude list, edit `~/.config/hypr/modules/hyprglass.lua` to restore `hg.layer("quickshell-bar", { preset = "quickshell_bar_glass", mask_mode = "contour" })` and run `hyprctl reload`.
+

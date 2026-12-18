@@ -35,16 +35,45 @@ Item {
         readonly property bool isHovered: batMouse.containsMouse
 
         implicitHeight: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Appearance.barButtonHeight
-        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Fonts.scale(52))
+        implicitWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(Appearance.barButtonHeight, Fonts.scale(48))
         width: implicitWidth
         height: implicitHeight
         radius: Appearance.buttonRadius > 0 ? (root.isVertical ? Appearance.radiusMedium : Appearance.buttonRadius) : 8
         clip: false
         antialiasing: true
-        scale: batMouse.pressed ? 0.96 : 1
-        color: batPopup.open ? Qt.rgba(1, 1, 1, 0.1) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-        border.width: 0
-        border.color: "transparent"
+        scale: batMouse.pressed ? 0.965 : 1
+        color: batPopup.open ? Qt.rgba(1, 1, 1, 0.15) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.055))
+        border.width: 1
+        border.color: batPopup.open ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (batButton.isHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 1
+            anchors.leftMargin: 1
+            anchors.rightMargin: 1
+            height: Math.max(6, Math.round(parent.height * 0.46))
+            topLeftRadius: Math.max(1, parent.radius - 1)
+            topRightRadius: Math.max(1, parent.radius - 1)
+            bottomLeftRadius: 0
+            bottomRightRadius: 0
+            color: "transparent"
+
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(1, 1, 1, batPopup.open ? 0.14 : (batButton.isHovered ? 0.11 : 0.065))
+                }
+
+                GradientStop {
+                    position: 1
+                    color: "transparent"
+                }
+
+            }
+
+        }
 
         // ── Horizontal Layout ──
         Row {
@@ -157,6 +186,13 @@ Item {
             onClicked: {
                 root.toggle();
             }
+        }
+
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Appearance.animDurationFast
+            }
+
         }
 
         Behavior on color {

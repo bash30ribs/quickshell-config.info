@@ -147,7 +147,7 @@ Item {
         font.letterSpacing: 0.15
     }
 
-    // Borderless seamless bar media slot matching native BarButton geometry
+    // Frosted Liquid Glass capsule holding active media on the pitch-black bar
     Rectangle {
         id: pillBg
 
@@ -159,9 +159,39 @@ Item {
         antialiasing: true
         scale: 1
         transformOrigin: Item.Center
-        color: "transparent"
-        border.color: "transparent"
-        border.width: 0
+        color: root.pillActive ? (root.isBarHovered ? Qt.rgba(1, 1, 1, 0.105) : Qt.rgba(1, 1, 1, 0.055)) : "transparent"
+        border.color: root.pillActive ? (mediaPopup.open ? Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.45) : (root.isBarHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))) : "transparent"
+        border.width: root.pillActive ? 1 : 0
+
+        Rectangle {
+            visible: root.pillActive
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 1
+            anchors.leftMargin: 1
+            anchors.rightMargin: 1
+            height: Math.max(6, Math.round(parent.height * 0.46))
+            topLeftRadius: Math.max(1, parent.radius - 1)
+            topRightRadius: Math.max(1, parent.radius - 1)
+            bottomLeftRadius: 0
+            bottomRightRadius: 0
+            color: "transparent"
+
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Qt.rgba(1, 1, 1, mediaPopup.open ? 0.14 : (root.isBarHovered ? 0.11 : 0.065))
+                }
+
+                GradientStop {
+                    position: 1
+                    color: "transparent"
+                }
+
+            }
+
+        }
 
         HoverHandler {
             id: pillHover
@@ -318,6 +348,13 @@ Item {
                 else if (event.angleDelta.y < 0)
                     root.effectiveController.previous();
             }
+        }
+
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Appearance.animDurationFast
+            }
+
         }
 
         Behavior on color {

@@ -30,11 +30,39 @@ Rectangle {
     radius: Appearance.buttonRadius > 0 ? (root.vertical ? Appearance.radiusSmall : Appearance.buttonRadius) : 8
     clip: false
     antialiasing: true
-    // Subtle borderless glass hover pill (zero outer border clutter)
-    scale: mouseArea.pressed ? 0.96 : 1
-    color: root.active ? Qt.rgba(1, 1, 1, 0.1) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
-    border.width: 0
-    border.color: "transparent"
+    scale: mouseArea.pressed ? 0.965 : 1
+    color: root.active ? Qt.rgba(1, 1, 1, 0.15) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.105) : Qt.rgba(1, 1, 1, 0.055))
+    border.width: 1
+    border.color: root.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : (root.isHovered ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(1, 1, 1, 0.1))
+
+    Rectangle {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.topMargin: 1
+        anchors.leftMargin: 1
+        anchors.rightMargin: 1
+        height: Math.max(6, Math.round(parent.height * 0.46))
+        topLeftRadius: Math.max(1, parent.radius - 1)
+        topRightRadius: Math.max(1, parent.radius - 1)
+        bottomLeftRadius: 0
+        bottomRightRadius: 0
+        color: "transparent"
+
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.rgba(1, 1, 1, root.active ? 0.14 : (root.isHovered ? 0.11 : 0.065))
+            }
+
+            GradientStop {
+                position: 1
+                color: "transparent"
+            }
+
+        }
+
+    }
 
     Grid {
         id: contentGrid
@@ -116,6 +144,13 @@ Rectangle {
     }
 
     Behavior on color {
+        ColorAnimation {
+            duration: 120
+        }
+
+    }
+
+    Behavior on border.color {
         ColorAnimation {
             duration: 120
         }

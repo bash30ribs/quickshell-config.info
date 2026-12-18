@@ -40,8 +40,8 @@ PanelWindow {
     readonly property bool isHorizontal: !root.isVertical
     readonly property real screenWidth: root.screen ? root.screen.width : 1920
     readonly property real screenHeight: root.screen ? root.screen.height : 1200
-    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + (Appearance.barSectionSpacing * 4))
-    readonly property real lockedCompactWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2)), Math.max(Fonts.scale(820), Math.round((Math.max(Fonts.scale(326), rightSection.width) + Appearance.barMarginHorizontal + Appearance.barSectionSpacing) * 2 + clockWidget.width)))
+    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + (Appearance.barSectionSpacing * 2))
+    readonly property real compactBarWidth: Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2)), Math.max(Appearance.barThickness, Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2))))
     // Synchronized 2-phase edge-drop & show/hide choreography state
     property string pendingEdge: Appearance.barEdge
     property real edgeProgress: 1
@@ -175,7 +175,7 @@ PanelWindow {
 
     visible: root.isVisibleSurface
     implicitHeight: root.isHorizontal ? Appearance.barHeight : root.screenHeight
-    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? root.lockedCompactWidth : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
+    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? root.compactBarWidth : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-bar"
@@ -348,6 +348,7 @@ PanelWindow {
             bottomLeftRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsBottom || Appearance.barIsLeft) ? 0 : cornerRadius)
             bottomRightRadius: allCornersRounded ? cornerRadius : ((Appearance.barIsBottom || Appearance.barIsRight) ? 0 : cornerRadius)
             lightEdge: root.barLightEdge
+            pitchBlack: true
             baseColor: Theme.barBackground
             accentTint: Theme.accent
         }
@@ -425,6 +426,7 @@ PanelWindow {
             height: root.isVertical ? (leftSection.height + 12) : (Appearance.barButtonHeight + 4)
             radius: Appearance.barRadius > 0 ? Appearance.barRadius : 14
             lightEdge: root.barLightEdge
+            pitchBlack: true
             baseColor: Theme.barBackground
             accentTint: Theme.accent
         }
@@ -440,6 +442,7 @@ PanelWindow {
             height: root.isVertical ? (clockWidget.height + 16) : (Appearance.barButtonHeight + 4)
             radius: Appearance.barRadius > 0 ? Appearance.barRadius : 14
             lightEdge: root.barLightEdge
+            pitchBlack: true
             baseColor: Theme.barBackground
             accentTint: Theme.accent
         }
@@ -455,6 +458,7 @@ PanelWindow {
             height: root.isVertical ? (rightSection.height + 12) : (Appearance.barButtonHeight + 4)
             radius: Appearance.barRadius > 0 ? Appearance.barRadius : 14
             lightEdge: root.barLightEdge
+            pitchBlack: true
             baseColor: Theme.barBackground
             accentTint: Theme.accent
         }
@@ -621,16 +625,16 @@ PanelWindow {
                     controller: root.mediaController
                     audioService: root.audioService
                     audioSync: root.audioSync
-                    maxAllowedWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : Math.max(44, clockWidget.x - leftSection.x - workspacesWidget.width - Appearance.barSectionSpacing - 14)
+                    maxAllowedWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : (root.isCompact ? Math.min(200, Math.max(44, Math.floor(root.screenWidth - (Appearance.barMarginHorizontal * 4) - workspacesWidget.width - clockWidget.width - rightSection.width - (Appearance.barSectionSpacing * 3) - 8))) : Math.max(44, clockWidget.x - leftSection.x - workspacesWidget.width - Appearance.barSectionSpacing - 14))
                 }
 
             }
 
-            // Center section: date and clock (always dead-centered horizontally)
+            // Center section: date and clock (compact hugs sections evenly; full bars center dead-middle)
             ClockWidget {
                 id: clockWidget
 
-                x: Math.round((barContainer.width - width) / 2)
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (leftSection.x + leftSection.width + Appearance.barSectionSpacing) : Math.round((barContainer.width - width) / 2))
                 y: root.isVertical ? (root.isCompact ? (leftSection.y + leftSection.height + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.height - height) / 2)) : Math.round((barContainer.height - height) / 2)
                 powerService: root.powerService
             }
@@ -646,7 +650,7 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
                 width: implicitWidth
                 height: implicitHeight
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal)
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (clockWidget.x + clockWidget.width + Appearance.barSectionSpacing) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal))
                 y: root.isVertical ? (root.isCompact ? (clockWidget.y + clockWidget.height + (Appearance.barSectionSpacing * 2)) : Math.round(barContainer.height - height - Appearance.barMarginHorizontal)) : Math.round((barContainer.height - height) / 2)
 
                 BluetoothWidget {

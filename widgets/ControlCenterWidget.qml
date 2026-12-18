@@ -101,8 +101,8 @@ Item {
 
         icon: root.profileIcon
         iconSize: root.iconSize
-        customPadding: 6
-        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(92))
+        customPadding: 5
+        fixedWidth: Math.max(Appearance.barButtonHeight, Fonts.scale(86))
         showDot: !!(root.powerService && root.powerService.keepAwake)
         dotColor: Theme.yellow
         text: {
@@ -229,7 +229,7 @@ Item {
                             }
                             font.family: Fonts.uiFont
                             font.pixelSize: 9
-                            color: Theme.muted
+                            color: Theme.glassSubtext
                         }
 
                     }
@@ -366,7 +366,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
                                 font.weight: root.isSaver ? Font.DemiBold : Font.Normal
-                                color: root.isSaver ? Theme.bright_foreground : (saverHover.hovered ? Theme.foreground : Theme.muted)
+                                color: root.isSaver ? Theme.bright_foreground : (saverHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -409,7 +409,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
                                 font.weight: root.isBalanced ? Font.DemiBold : Font.Normal
-                                color: root.isBalanced ? Theme.bright_foreground : (balHover.hovered ? Theme.foreground : Theme.muted)
+                                color: root.isBalanced ? Theme.bright_foreground : (balHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -443,7 +443,7 @@ Item {
                                 text: Icons.useMaterialSymbols ? "bolt" : "󰓅"
                                 font.family: Icons.effectiveFont(text)
                                 font.pixelSize: 11
-                                color: root.isPerf ? Theme.red : Theme.muted
+                                color: root.isPerf ? Theme.red : Theme.glassSubtext
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -452,7 +452,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
                                 font.weight: root.isPerf ? Font.DemiBold : Font.Normal
-                                color: root.isPerf ? Theme.bright_foreground : (perfHover.hovered ? Theme.foreground : Theme.muted)
+                                color: root.isPerf ? Theme.bright_foreground : (perfHover.hovered ? Theme.bright_foreground : Theme.glassLabel)
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -547,7 +547,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
-                                color: Theme.muted
+                                color: Theme.glassSubtext
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -665,7 +665,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
-                                color: Theme.muted
+                                color: Theme.glassSubtext
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -799,7 +799,7 @@ Item {
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 9
                                 font.weight: Font.Bold
-                                color: Theme.muted
+                                color: Theme.glassSubtext
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
@@ -985,7 +985,7 @@ Item {
                         text: "Peak:"
                         font.family: Fonts.uiFont
                         font.pixelSize: 10
-                        color: Theme.muted
+                        color: Theme.glassSubtext
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1138,7 +1138,7 @@ Item {
                         text: Icons.useMaterialSymbols ? "terminal" : "󰆍"
                         font.family: Icons.effectiveFont(text)
                         font.pixelSize: 13
-                        color: monitorHover.hovered ? Theme.accent : Theme.muted
+                        color: monitorHover.hovered ? Theme.accent : Theme.glassSubtext
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1147,7 +1147,7 @@ Item {
                         font.family: Fonts.uiFont
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
-                        color: monitorHover.hovered ? Theme.bright_foreground : Theme.foreground
+                        color: monitorHover.hovered ? Theme.bright_foreground : Theme.glassLabel
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1155,7 +1155,7 @@ Item {
                         text: Icons.useMaterialSymbols ? "chevron_right" : "→"
                         font.family: Icons.effectiveFont(text)
                         font.pixelSize: 10
-                        color: monitorHover.hovered ? Theme.accent : Theme.muted
+                        color: monitorHover.hovered ? Theme.accent : Theme.glassSubtext
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
@@ -1238,9 +1238,9 @@ Item {
 
         height: 30
         radius: 8
-        color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.18) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.035))
+        color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.24) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.065))
         border.width: 1
-        border.color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.5) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+        border.color: qchip.isActive ? Theme.withAlpha(Theme.accent, 0.62) : (qchipHover.hovered ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.12))
         antialiasing: true
         scale: qchipMouse.pressed ? 0.965 : (qchipHover.hovered ? 1.02 : 1)
 
@@ -1252,7 +1252,7 @@ Item {
                 text: qchip.icon
                 font.family: Icons.effectiveFont(text)
                 font.pixelSize: 12
-                color: qchip.isActive ? Theme.accent : Theme.muted
+                color: qchip.isActive ? Theme.accent : Theme.glassSubtext
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -1261,7 +1261,7 @@ Item {
                 font.family: Fonts.uiFont
                 font.pixelSize: 10
                 font.weight: qchip.isActive ? Font.DemiBold : Font.Medium
-                color: qchip.isActive ? Theme.bright_foreground : Theme.foreground
+                color: qchip.isActive ? Theme.bright_foreground : Theme.glassLabel
                 anchors.verticalCenter: parent.verticalCenter
             }
 
