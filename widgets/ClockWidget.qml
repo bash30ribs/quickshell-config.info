@@ -19,7 +19,10 @@ Item {
     readonly property bool viewingCurrentMonth: viewYear === today.getFullYear() && viewMonth === today.getMonth()
     readonly property real yearDone: Model.yearProgress(today.getFullYear(), today.getMonth(), today.getDate())
     readonly property int yearDonePercent: Model.yearProgressPercent(today.getFullYear(), today.getMonth(), today.getDate())
-    // 0 = Sunday start (matching screenshot SUN, MON, TUE...)
+    readonly property int dayOfYearNum: Model.dayOfYear(today.getFullYear(), today.getMonth(), today.getDate())
+    readonly property int daysLeftInYear: Math.max(0, Model.daysInYear(today.getFullYear()) - root.dayOfYearNum)
+    readonly property string isoWeekNum: Model.isoWeekLiteral(today.getFullYear(), today.getMonth(), today.getDate())
+    // 0 = Sunday start
     readonly property int weekStart: 0
     readonly property var weekdays: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
     readonly property var weeks: Model.monthGrid(viewYear, viewMonth, weekStart, todayKey)
@@ -176,13 +179,14 @@ Item {
 
         anchorItem: Appearance.barIsVertical ? verticalClockButton : clockButton
         onOpenChanged: {
-            if (clockPopup.open)
+            if (clockPopup.open) {
                 root.goToToday();
-
+                yearRing.requestPaint();
+            }
         }
         showDefaultHeader: false
-        contentWidth: 318
-        contentHeight: 374
+        contentWidth: 530
+        contentHeight: 280
 
         WheelHandler {
             onWheel: function(event) {
@@ -193,181 +197,343 @@ Item {
             }
         }
 
-        Column {
-            id: calendarCol
+        Row {
+            id: calendarSplit
 
             anchors.fill: parent
-            spacing: 10
+            spacing: 16
 
-            // 1. Minimal Date & Live Time Header
+            // Left Hero Column: Weekday, Display Day, Live Time & Year Progress Ring
             Item {
-                width: parent.width
-                height: 44
+                width: 172
+                height: parent.height
 
                 Column {
+                    anchors.top: parent.top
                     anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1
+                    anchors.right: parent.right
+                    anchors.topMargin: 2
+                    spacing: 12
 
-                    Text {
-                        text: Qt.formatDate(root.today, "dddd").toUpperCase()
-                        color: Theme.glassSubtext
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 1.2
+                    Column {
+                        width: parent.width
+                        spacing: 4
+
+                        Text {
+                            text: Qt.formatDate(root.today, "dddd").toUpperCase()
+                            color: Qt.rgba(1, 1, 1, 0.46)
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1.4
+                        }
+
+                        Row {
+                            spacing: 10
+
+                            Text {
+                                text: String(root.today.getDate())
+                                color: Qt.rgba(1, 1, 1, 0.96)
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 52
+                                font.weight: Font.Light
+                                lineHeight: 0.9
+                                font.features: ({
+                                    "tnum": 1
+                                })
+                            }
+
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 1
+
+                                Text {
+                                    text: Qt.formatDate(root.today, "MMMM")
+                                    color: Qt.rgba(1, 1, 1, 0.92)
+                                    font.family: Fonts.uiFont
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    text: Qt.formatDate(root.today, "yyyy")
+                                    color: Qt.rgba(1, 1, 1, 0.46)
+                                    font.family: Fonts.uiFont
+                                    font.pixelSize: 12
+                                    font.weight: Font.Normal
+                                    font.features: ({
+                                        "tnum": 1
+                                    })
+                                }
+
+                            }
+
+                        }
+
                     }
 
-                    Text {
-                        text: Qt.formatDate(root.today, "MMMM d")
-                        color: Theme.bright_foreground
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 22
-                        font.weight: Font.DemiBold
+                    // Live Clock & ISO Week Meta
+                    Column {
+                        width: parent.width
+                        spacing: 2
+
+                        Text {
+                            text: root.formatTime(root.now)
+                            color: Qt.rgba(1, 1, 1, 0.9)
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 22
+                            font.weight: Font.Normal
+                            font.features: ({
+                                "tnum": 1
+                            })
+                        }
+
+                        Text {
+                            text: "W" + root.isoWeekNum + " · Day " + root.dayOfYearNum
+                            color: Qt.rgba(1, 1, 1, 0.44)
+                            font.family: Fonts.uiFont
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                            font.features: ({
+                                "tnum": 1
+                            })
+                        }
+
                     }
 
                 }
 
-                // Live time when viewing current month
-                Text {
-                    visible: root.viewingCurrentMonth
+                // Bottom-anchored Year Progress Ring
+                Column {
+                    anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.formatTime(root.now)
-                    color: Theme.glassSubtext
-                    font.family: Fonts.uiFont
-                    font.pixelSize: 20
-                    font.weight: Font.Light
-                    font.features: ({
-                        "tnum": 1
-                    })
-                }
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
+                    spacing: 12
 
-                // One-click Today pill when browsing another month
-                Rectangle {
-                    visible: !root.viewingCurrentMonth
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: todayLabel.implicitWidth + 18
-                    height: 24
-                    radius: 12
-                    color: todayHover.hovered ? Theme.withAlpha(Theme.accent, 0.24) : Theme.withAlpha(Theme.accent, 0.14)
-                    border.width: 1
-                    border.color: Theme.withAlpha(Theme.accent, 0.35)
-                    antialiasing: true
-
-                    Text {
-                        id: todayLabel
-
-                        anchors.centerIn: parent
-                        text: "Today"
-                        color: Theme.accent
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Qt.rgba(1, 1, 1, 0.08)
                     }
 
-                    HoverHandler {
-                        id: todayHover
-                    }
+                    Row {
+                        spacing: 12
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.goToToday()
+                        Item {
+                            width: 46
+                            height: 46
+
+                            Canvas {
+                                id: yearRing
+
+                                anchors.fill: parent
+                                antialiasing: true
+                                onPaint: {
+                                    var ctx = getContext("2d");
+                                    ctx.clearRect(0, 0, width, height);
+                                    var cx = width / 2;
+                                    var cy = height / 2;
+                                    var r = Math.min(cx, cy) - 3;
+                                    ctx.lineWidth = 3;
+                                    ctx.lineCap = "round";
+                                    ctx.beginPath();
+                                    ctx.arc(cx, cy, r, 0, Math.PI * 2, false);
+                                    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+                                    ctx.stroke();
+                                    var p = Math.max(0, Math.min(1, root.yearDone));
+                                    if (p > 0.001) {
+                                        var start = -Math.PI / 2;
+                                        ctx.beginPath();
+                                        ctx.arc(cx, cy, r, start, start + Math.PI * 2 * p, false);
+                                        ctx.strokeStyle = "rgba(245, 245, 247, 0.94)";
+                                        ctx.stroke();
+                                    }
+                                }
+
+                                Connections {
+                                    function onYearDoneChanged() {
+                                        yearRing.requestPaint();
+                                    }
+
+                                    target: root
+                                }
+
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.yearDonePercent + "%"
+                                color: Qt.rgba(1, 1, 1, 0.92)
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                font.features: ({
+                                    "tnum": 1
+                                })
+                            }
+
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Text {
+                                text: "Year Progress"
+                                color: Qt.rgba(1, 1, 1, 0.9)
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                text: root.daysLeftInYear === 1 ? "1 day left" : root.daysLeftInYear + " days left"
+                                color: Qt.rgba(1, 1, 1, 0.46)
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 10
+                                font.weight: Font.Normal
+                                font.features: ({
+                                    "tnum": 1
+                                })
+                            }
+
+                        }
+
                     }
 
                 }
 
             }
 
+            // Hairline Vertical Divider
             Rectangle {
-                width: parent.width
-                height: 1
+                width: 1
+                height: parent.height
                 color: Qt.rgba(1, 1, 1, 0.08)
             }
 
-            // 2. Fixed-Anchor Month Navigation Header (arrows never shift on month length)
-            Item {
-                width: parent.width
-                height: 26
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDate(root.viewDate, "MMMM yyyy")
-                    color: Theme.bright_foreground
-                    font.family: Fonts.uiFont
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: prevM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
-                        antialiasing: true
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: Icons.useMaterialSymbols ? "chevron_left" : "󰅁"
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: 16
-                            color: prevM.containsMouse ? Theme.bright_foreground : Theme.glassSubtext
-                        }
-
-                        MouseArea {
-                            id: prevM
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.moveMonth(-1)
-                        }
-
-                    }
-
-                    Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: nextM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
-                        antialiasing: true
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: Icons.useMaterialSymbols ? "chevron_right" : "󰅂"
-                            font.family: Icons.effectiveFont(text)
-                            font.pixelSize: 16
-                            color: nextM.containsMouse ? Theme.bright_foreground : Theme.glassSubtext
-                        }
-
-                        MouseArea {
-                            id: nextM
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.moveMonth(1)
-                        }
-
-                    }
-
-                }
-
-            }
-
-            // 3. Clean 7-Column Calendar Grid (42px × 7 = 294px exact)
+            // Right Column: Month Header & Refined Rounded-Tile Grid (7 × 43 = 301px)
             Column {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 2
+                width: 301
+                height: parent.height
+                spacing: 0
 
+                // Month Title + Optional Today Pill + Arrows
+                Item {
+                    width: parent.width
+                    height: 28
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Qt.formatDate(root.viewDate, "MMMM yyyy")
+                        color: Qt.rgba(1, 1, 1, 0.96)
+                        font.family: Fonts.uiFont
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+
+                    Row {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+
+                        Rectangle {
+                            visible: !root.viewingCurrentMonth
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: todayLabel.implicitWidth + 16
+                            height: 22
+                            radius: 11
+                            color: todayHover.hovered ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.09)
+                            antialiasing: true
+
+                            Text {
+                                id: todayLabel
+
+                                anchors.centerIn: parent
+                                text: "Today"
+                                color: Qt.rgba(1, 1, 1, 0.92)
+                                font.family: Fonts.uiFont
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            HoverHandler {
+                                id: todayHover
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.goToToday()
+                            }
+
+                        }
+
+                        Rectangle {
+                            width: 26
+                            height: 26
+                            radius: 13
+                            color: prevM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                            antialiasing: true
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: Icons.useMaterialSymbols ? "chevron_left" : "󰅁"
+                                font.family: Icons.effectiveFont(text)
+                                font.pixelSize: 16
+                                color: prevM.containsMouse ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.56)
+                            }
+
+                            MouseArea {
+                                id: prevM
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.moveMonth(-1)
+                            }
+
+                        }
+
+                        Rectangle {
+                            width: 26
+                            height: 26
+                            radius: 13
+                            color: nextM.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+                            antialiasing: true
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: Icons.useMaterialSymbols ? "chevron_right" : "󰅂"
+                                font.family: Icons.effectiveFont(text)
+                                font.pixelSize: 16
+                                color: nextM.containsMouse ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.56)
+                            }
+
+                            MouseArea {
+                                id: nextM
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.moveMonth(1)
+                            }
+
+                        }
+
+                    }
+
+                }
+
+                Item {
+                    width: 1
+                    height: 10
+                }
+
+                // Weekday Labels
                 Row {
                     spacing: 0
 
@@ -378,17 +544,16 @@ Item {
                             required property string modelData
                             required property int index
 
-                            width: 42
-                            height: 20
+                            width: 43
+                            height: 22
 
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData
-                                color: (index === 0 || index === 6) ? Qt.rgba(1, 1, 1, 0.38) : Theme.glassSubtext
+                                color: (index === 0 || index === 6) ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.54)
                                 font.family: Fonts.uiFont
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
-                                font.letterSpacing: 0.5
                             }
 
                         }
@@ -397,6 +562,12 @@ Item {
 
                 }
 
+                Item {
+                    width: 1
+                    height: 4
+                }
+
+                // 6 × 7 Rounded-Tile Month Matrix
                 Repeater {
                     model: root.weeks
 
@@ -415,18 +586,18 @@ Item {
 
                                 required property var modelData
 
-                                width: 42
-                                height: 30
+                                width: 43
+                                height: 32
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: 28
+                                    width: 34
                                     height: 28
-                                    radius: 14
+                                    radius: 8
                                     antialiasing: true
                                     color: {
                                         if (dayCell.modelData.today)
-                                            return Theme.accent;
+                                            return Qt.rgba(0.96, 0.96, 0.97, 0.96);
 
                                         if (dayHover.hovered)
                                             return Qt.rgba(1, 1, 1, 0.09);
@@ -439,15 +610,15 @@ Item {
                                         text: dayCell.modelData.day
                                         color: {
                                             if (dayCell.modelData.today)
-                                                return Theme.dark_background;
+                                                return "#0a0b0e";
 
                                             if (!dayCell.modelData.inMonth)
-                                                return Qt.rgba(1, 1, 1, 0.22);
+                                                return Qt.rgba(1, 1, 1, 0.2);
 
                                             if (dayCell.modelData.weekend)
-                                                return Qt.rgba(1, 1, 1, 0.58);
+                                                return Qt.rgba(1, 1, 1, 0.52);
 
-                                            return Theme.bright_foreground;
+                                            return Qt.rgba(1, 1, 1, 0.92);
                                         }
                                         font.family: Fonts.uiFont
                                         font.pixelSize: 12
@@ -477,76 +648,6 @@ Item {
 
                         }
 
-                    }
-
-                }
-
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Qt.rgba(1, 1, 1, 0.08)
-            }
-
-            // 4. Minimal Footer: ISO Week, Day of Year & Year Progress
-            Item {
-                width: parent.width
-                height: 16
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "W" + Model.isoWeekLiteral(root.today.getFullYear(), root.today.getMonth(), root.today.getDate()) + " · Day " + Model.dayOfYear(root.today.getFullYear(), root.today.getMonth(), root.today.getDate())
-                    color: Theme.glassSubtext
-                    font.family: Fonts.uiFont
-                    font.pixelSize: 10
-                    font.weight: Font.Medium
-                    font.features: ({
-                        "tnum": 1
-                    })
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 7
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 72
-                        height: 3
-                        radius: 1.5
-                        color: Qt.rgba(1, 1, 1, 0.12)
-
-                        Rectangle {
-                            height: parent.height
-                            radius: parent.radius
-                            width: Math.round(parent.width * root.yearDone)
-                            color: Theme.accent
-
-                            Behavior on width {
-                                NumberAnimation {
-                                    duration: 160
-                                    easing.type: Easing.OutCubic
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.yearDonePercent + "%"
-                        color: Theme.glassSubtext
-                        font.family: Fonts.uiFont
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                        font.features: ({
-                            "tnum": 1
-                        })
                     }
 
                 }
