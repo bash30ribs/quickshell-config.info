@@ -787,6 +787,8 @@ PanelWindow {
             Item {
                 id: compactDayItem
 
+                readonly property bool isHovered: compactDayHover.hovered && root.notchExpandProgress > 0.7
+
                 visible: root.isCompact && root.isHorizontal
                 implicitWidth: compactDayText.implicitWidth
                 width: implicitWidth
@@ -795,6 +797,10 @@ PanelWindow {
                 y: Math.round((barContainer.height - height) / 2)
                 opacity: root.notchWingOpacity
                 enabled: root.notchExpandProgress > 0.25
+
+                HoverHandler {
+                    id: compactDayHover
+                }
 
                 Text {
                     id: compactDayText
@@ -824,6 +830,7 @@ PanelWindow {
                 id: clockWidget
 
                 timeOnly: root.isCompact && root.isHorizontal
+                dayHoverTarget: (root.isCompact && root.isHorizontal) ? compactDayItem : null
                 x: root.isVertical ? Math.round((barContainer.width - width) / 2) : ((root.isCompact && root.isHorizontal) ? (root.notchCenterX - barContainer.x - Math.round(width / 2)) : Math.round((barContainer.width - width) / 2))
                 y: root.isVertical ? (root.isCompact ? (leftSection.y + leftSection.height + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.height - height) / 2)) : Math.round((barContainer.height - height) / 2)
                 powerService: root.powerService

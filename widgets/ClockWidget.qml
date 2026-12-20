@@ -10,6 +10,7 @@ Item {
 
     property PowerService powerService: null
     property bool timeOnly: false
+    property Item dayHoverTarget: null
     property date today: new Date()
     property date now: new Date()
     readonly property string todayKey: Model.keyForDate(today)
@@ -177,7 +178,7 @@ Item {
     PopupCard {
         id: clockPopup
 
-        anchorItem: Appearance.barIsVertical ? verticalClockButton : clockButton
+        anchorItem: Appearance.barIsVertical ? verticalClockButton : (root.dayHoverTarget ? root.dayHoverTarget : clockButton)
         onOpenChanged: {
             if (clockPopup.open) {
                 root.goToToday();
