@@ -43,9 +43,18 @@ PanelWindow {
     property bool barExpanded: false
     readonly property bool isNotchCollapsed: root.isCompact && root.isHorizontal && !root.barExpanded && !Appearance.activeBarPopup
     readonly property int notchEarSize: (root.isCompact && root.isHorizontal) ? 14 : 0
-    readonly property int compactLeftGap: (root.isCompact && root.isHorizontal && !nowBarPill.pillActive) ? 2 : Appearance.barSectionSpacing
-    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + clockWidget.width + rightSection.width + root.compactLeftGap + Appearance.barSectionSpacing)
+    readonly property int compactLeftGap: (root.isCompact && root.isHorizontal && !nowBarPill.pillActive) ? 10 : Appearance.barSectionSpacing
+    readonly property real totalContentWidth: root.isVertical ? (leftSection.height + clockWidget.height + rightSection.height + (Appearance.barSectionSpacing * 4)) : (leftSection.width + compactDayItem.implicitWidth + clockWidget.width + rightSection.width + root.compactLeftGap + Appearance.barSectionSpacing + 10)
     readonly property real targetCompactBarWidth: root.isNotchCollapsed ? Math.round(clockWidget.width + (Appearance.barMarginHorizontal * 2)) : Math.min(Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2) - (root.notchEarSize * 2)), Math.max(Appearance.barThickness, Math.round(root.totalContentWidth + (Appearance.barMarginHorizontal * 2))))
+    readonly property real notchCenterX: Math.round(edgeSurface.width / 2)
+    readonly property real notchCollapsedHalf: Math.round(clockWidget.width / 2) + Appearance.barMarginHorizontal + 2
+    readonly property real expandedLeftExtent: Math.min(root.notchCenterX - root.notchEarSize, Math.round((clockWidget.width / 2) + 6 + compactDayItem.implicitWidth + root.compactLeftGap + leftSection.width + Appearance.barMarginHorizontal))
+    readonly property real expandedRightExtent: Math.min(edgeSurface.width - root.notchCenterX - root.notchEarSize, Math.round((clockWidget.width / 2) + Appearance.barSectionSpacing + 4 + rightSection.width + Appearance.barMarginHorizontal))
+    property real notchExpandProgress: root.isNotchCollapsed ? 0 : 1
+    readonly property real currentLeftExtent: root.notchCollapsedHalf + ((root.expandedLeftExtent - root.notchCollapsedHalf) * root.notchExpandProgress)
+    readonly property real currentRightExtent: root.notchCollapsedHalf + ((root.expandedRightExtent - root.notchCollapsedHalf) * root.notchExpandProgress)
+    readonly property real notchWingOpacity: (root.isCompact && root.isHorizontal) ? Math.max(0, Math.min(1, (root.notchExpandProgress - 0.62) / 0.36)) : 1
+    readonly property real notchWingSlide: (root.isCompact && root.isHorizontal) ? (1 - Math.min(1, root.notchExpandProgress)) * 10 : 0
     property real compactBarWidth: root.targetCompactBarWidth
     property string pendingEdge: Appearance.barEdge
     property real edgeProgress: 1
@@ -179,7 +188,7 @@ PanelWindow {
 
     visible: root.isVisibleSurface
     implicitHeight: root.isHorizontal ? Appearance.barHeight : root.screenHeight
-    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? (root.compactBarWidth + (root.notchEarSize * 2)) : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
+    implicitWidth: root.isVertical ? Appearance.barThickness : (root.isCompact ? Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2)) : (root.isWide ? Math.round(root.screenWidth * 0.72) : Math.round(root.screenWidth - (Appearance.barMarginHorizontal * 2))))
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-bar"
@@ -362,29 +371,25 @@ PanelWindow {
         scale: 0.96 + (0.04 * reveal)
         transformOrigin: Appearance.barIsBottom ? Item.Bottom : (Appearance.barIsLeft ? Item.Left : (Appearance.barIsRight ? Item.Right : Item.Top))
 
-        HoverHandler {
-            id: notchHover
+        Item {
+            id: notchHitMask
 
-            onHoveredChanged: {
-                if (hovered) {
-                    notchCollapseTimer.stop();
-                    root.barExpanded = true;
-                } else if (!Appearance.activeBarPopup) {
-                    notchCollapseTimer.restart();
-                }
-            }
+            x: (root.isCompact && root.isHorizontal) ? Math.round(barBackground.x - root.notchEarSize) : 0
+            y: 0
+            width: (root.isCompact && root.isHorizontal) ? Math.round(barBackground.width + (root.notchEarSize * 2)) : parent.width
+            height: parent.height
         }
 
-        // Unified background surface (solid #000000 notch flush with bezel in compact mode)
+        // Unified background surface (solid #000000 droplet expanding from fixed center)
         GlassPanel {
             id: barBackground
 
             readonly property int cornerRadius: root.isCompact ? 14 : (Appearance.barRadius > 0 ? Appearance.barRadius : 16)
 
             visible: !root.isIslands
-            x: root.notchEarSize
+            x: (root.isCompact && root.isHorizontal) ? (root.notchCenterX - root.currentLeftExtent) : root.notchEarSize
             y: 0
-            width: parent.width - (root.notchEarSize * 2)
+            width: (root.isCompact && root.isHorizontal) ? (root.currentLeftExtent + root.currentRightExtent) : (parent.width - (root.notchEarSize * 2))
             height: parent.height
             radius: 0
             topLeftRadius: (Appearance.barIsTop || Appearance.barIsLeft) ? 0 : cornerRadius
@@ -404,7 +409,7 @@ PanelWindow {
             readonly property bool isBottom: Appearance.barIsBottom
 
             visible: root.isCompact && root.isHorizontal
-            x: 0
+            x: barBackground.x - width + 0.5
             y: isBottom ? (parent.height - height) : 0
             width: root.notchEarSize
             height: root.notchEarSize
@@ -443,7 +448,7 @@ PanelWindow {
             readonly property bool isBottom: Appearance.barIsBottom
 
             visible: root.isCompact && root.isHorizontal
-            x: parent.width - width
+            x: barBackground.x + barBackground.width - 0.5
             y: isBottom ? (parent.height - height) : 0
             width: root.notchEarSize
             height: root.notchEarSize
@@ -586,15 +591,28 @@ PanelWindow {
             accentTint: Theme.accent
         }
 
-        // Widget content container (inset past notch ears in compact horizontal mode)
+        // Widget content container (matches animated droplet bounds in compact horizontal mode)
         Item {
             id: barContainer
 
-            x: root.notchEarSize
+            x: (root.isCompact && root.isHorizontal) ? barBackground.x : root.notchEarSize
             y: 0
-            width: parent.width - (root.notchEarSize * 2)
+            width: (root.isCompact && root.isHorizontal) ? barBackground.width : (parent.width - (root.notchEarSize * 2))
             height: parent.height
             clip: root.isCompact && root.isHorizontal
+
+            HoverHandler {
+                id: notchHover
+
+                onHoveredChanged: {
+                    if (hovered) {
+                        notchCollapseTimer.stop();
+                        root.barExpanded = true;
+                    } else if (!Appearance.activeBarPopup) {
+                        notchCollapseTimer.restart();
+                    }
+                }
+            }
 
             HoverHandler {
                 id: barHover
@@ -739,10 +757,10 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
                 width: implicitWidth
                 height: implicitHeight
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : Appearance.barMarginHorizontal
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : ((root.isCompact && root.isHorizontal) ? (compactDayItem.x - root.compactLeftGap - width) : Appearance.barMarginHorizontal)
                 y: root.isVertical ? (root.isCompact ? Math.round((barContainer.height - root.totalContentWidth) / 2) : Appearance.barMarginHorizontal) : Math.round((barContainer.height - height) / 2)
-                opacity: root.isNotchCollapsed ? 0 : 1
-                enabled: !root.isNotchCollapsed
+                opacity: root.notchWingOpacity
+                enabled: (root.isCompact && root.isHorizontal) ? (root.notchExpandProgress > 0.25) : true
 
                 WorkspacesWidget {
                     id: workspacesWidget
@@ -756,25 +774,57 @@ PanelWindow {
                     controller: root.mediaController
                     audioService: root.audioService
                     audioSync: root.audioSync
-                    maxAllowedWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : (root.isCompact ? Math.min(200, Math.max(44, Math.floor(root.screenWidth - (Appearance.barMarginHorizontal * 4) - workspacesWidget.width - clockWidget.width - rightSection.width - (Appearance.barSectionSpacing * 3) - 8))) : Math.max(44, clockWidget.x - leftSection.x - workspacesWidget.width - Appearance.barSectionSpacing - 14))
+                    maxAllowedWidth: root.isVertical ? Math.max(28, Appearance.barThickness - 10) : (root.isCompact ? Math.min(200, Math.max(44, Math.floor(root.notchCenterX - root.notchEarSize - (clockWidget.width / 2) - 6 - compactDayItem.implicitWidth - root.compactLeftGap - workspacesWidget.width - Appearance.barSectionSpacing - Appearance.barMarginHorizontal - 8))) : Math.max(44, clockWidget.x - leftSection.x - workspacesWidget.width - Appearance.barSectionSpacing - 14))
                 }
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: root.isNotchCollapsed ? 100 : 180
-                        easing.type: Easing.OutCubic
-                    }
-
+                transform: Translate {
+                    x: root.notchWingSlide
                 }
 
             }
 
-            // Center section: date and clock (time-only notch when collapsed; full bar on hover)
+            // Weekday label expanding smoothly to the left of the fixed-center time (compact horizontal mode)
+            Item {
+                id: compactDayItem
+
+                visible: root.isCompact && root.isHorizontal
+                implicitWidth: compactDayText.implicitWidth
+                width: implicitWidth
+                height: clockWidget.height
+                x: clockWidget.x - 6 - width
+                y: Math.round((barContainer.height - height) / 2)
+                opacity: root.notchWingOpacity
+                enabled: root.notchExpandProgress > 0.25
+
+                Text {
+                    id: compactDayText
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDate(clockWidget.now, "dddd")
+                    color: Qt.rgba(1, 1, 1, 0.9)
+                    font.family: Fonts.uiFont
+                    font.pixelSize: Fonts.sizeRegular
+                    font.weight: Font.Medium
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: clockWidget.toggle()
+                }
+
+                transform: Translate {
+                    x: root.notchWingSlide * 0.6
+                }
+
+            }
+
+            // Center section: time stays pinned at exact screen center in compact notch mode
             ClockWidget {
                 id: clockWidget
 
-                timeOnly: root.isNotchCollapsed
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : ((root.isCompact && !root.isNotchCollapsed) ? (leftSection.x + leftSection.width + root.compactLeftGap) : Math.round((barContainer.width - width) / 2))
+                timeOnly: root.isCompact && root.isHorizontal
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : ((root.isCompact && root.isHorizontal) ? (root.notchCenterX - barContainer.x - Math.round(width / 2)) : Math.round((barContainer.width - width) / 2))
                 y: root.isVertical ? (root.isCompact ? (leftSection.y + leftSection.height + (Appearance.barSectionSpacing * 2)) : Math.round((barContainer.height - height) / 2)) : Math.round((barContainer.height - height) / 2)
                 powerService: root.powerService
             }
@@ -790,10 +840,10 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
                 width: implicitWidth
                 height: implicitHeight
-                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : (root.isCompact ? (clockWidget.x + clockWidget.width + Appearance.barSectionSpacing) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal))
+                x: root.isVertical ? Math.round((barContainer.width - width) / 2) : ((root.isCompact && root.isHorizontal) ? (clockWidget.x + clockWidget.width + Appearance.barSectionSpacing + 4) : Math.round(barContainer.width - width - Appearance.barMarginHorizontal))
                 y: root.isVertical ? (root.isCompact ? (clockWidget.y + clockWidget.height + (Appearance.barSectionSpacing * 2)) : Math.round(barContainer.height - height - Appearance.barMarginHorizontal)) : Math.round((barContainer.height - height) / 2)
-                opacity: root.isNotchCollapsed ? 0 : 1
-                enabled: !root.isNotchCollapsed
+                opacity: root.notchWingOpacity
+                enabled: (root.isCompact && root.isHorizontal) ? (root.notchExpandProgress > 0.25) : true
 
                 BluetoothWidget {
                     id: bluetoothWidget
@@ -832,12 +882,8 @@ PanelWindow {
                     powerService: root.powerService
                 }
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: root.isNotchCollapsed ? 100 : 180
-                        easing.type: Easing.OutCubic
-                    }
-
+                transform: Translate {
+                    x: -root.notchWingSlide
                 }
 
             }
@@ -996,6 +1042,21 @@ PanelWindow {
         }
 
         target: "barpopups"
+    }
+
+    mask: Region {
+        item: (root.isCompact && root.isHorizontal) ? notchHitMask : edgeSurface
+    }
+
+    Behavior on notchExpandProgress {
+        enabled: root._edgeInitialized
+
+        NumberAnimation {
+            duration: root.isNotchCollapsed ? 240 : 320
+            easing.type: root.isNotchCollapsed ? Easing.InOutCubic : Easing.OutBack
+            easing.overshoot: 0.28
+        }
+
     }
 
     Behavior on compactBarWidth {
